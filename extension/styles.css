@@ -1,0 +1,50 @@
+/* ========================================================
+   Universal Video Ad Skipper & Cleaner - Stylesheet
+   ======================================================== */
+
+/* --- 1. ปุ่มสมัครสมาชิกและป้ายในตัวเล่น --- */
+#registerBtn,
+#register_btn,
+.regis,
+#x9q,
+
+/* --- 2. เลเยอร์ครอบดักคลิก / Preroll Gate (เช่น เว็บคลิปหลุด) --- */
+#first-gate,
+#play-overlay,
+#preroll-container,
+#click-website-btn,
+.gate-backdrop,
+
+/* --- 3. แบนเนอร์ข้างตัวเล่นวิดีโอ (ซ้าย-ขวา-บน-ล่าง) --- */
+.video-player-banners-left,
+.video-player-banners-right,
+.video-player-banner,
+.dac-section,
+.dac-grid,
+.dac-grid__item,
+aside[data-section*="banner"],
+#ads_02_top,
+#ads_02_bottom,
+
+/* --- 4. แบนเนอร์เว็บ inwporn และ rdads ทั่วไป --- */
+.rdads-zone,
+.rdads-zone-video_top,
+.rdads-zone-video_bottom,
+.rdads-slider,
+.rdads-slider-left,
+.rdads-slider-right,
+.rdads-slider-bottom,
+#slider-r,
+#slider-l,
+#spin-r {
+    display: none !important;
+    visibility: hidden !important;
+    height: 0 !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+}
+
+/* บังคับให้ตัวเล่นหลักแสดงทันที ไม่ต้องรอ Preroll */
+#main-video-container {
+    display: block !important;
+}
