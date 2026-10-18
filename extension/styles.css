@@ -8,14 +8,40 @@
 .regis,
 #x9q,
 
-/* --- 2. เลเยอร์ครอบดักคลิก / Preroll Gate (เช่น เว็บคลิปหลุด) --- */
+/* --- 2. เลเยอร์ครอบดักคลิก / Preroll Gate (เช่น เว็บคลิปหลุด / เว็บดูหนัง) --- */
 #first-gate,
 #play-overlay,
 #preroll-container,
 #click-website-btn,
 .gate-backdrop,
+.play-fake,
+.fake-player,
+.ad-overlay,
+.player-overlay,
 
-/* --- 3. แบนเนอร์ข้างตัวเล่นวิดีโอ (ซ้าย-ขวา-บน-ล่าง) --- */
+/* --- 3. เลเยอร์ครอบดักคลิก Kokora Player & ปุ่มนับเวลา (เช่น suba-anime.com และเว็บอนิเมะ) --- */
+.overlay,
+div[id^="overlay-"],
+div[id^="skip-"],
+.skip-btn,
+
+/* --- 4. หน้าต่างป๊อปอัปและแบนเนอร์ลอย (เช่น suba-anime, เว็บดูหนัง/อนิเมะทั่วไป) --- */
+#light,
+.white_content,
+.white_content2,
+.white_content3,
+.white_content02,
+.white_content03,
+.black_overlay,
+.float-ads,
+.ads-popup,
+.popup-banner,
+.fixed-ads-bottom,
+.fixed-ads-top,
+.modal-ads,
+#modal-ads,
+
+/* --- 5. แบนเนอร์ข้างตัวเล่นวิดีโอ (ซ้าย-ขวา-บน-ล่าง) --- */
 .video-player-banners-left,
 .video-player-banners-right,
 .video-player-banner,
@@ -25,8 +51,18 @@
 aside[data-section*="banner"],
 #ads_02_top,
 #ads_02_bottom,
+.ads_top,
+.ads_bottom,
+.player-ads,
+#player-ads,
 
-/* --- 4. แบนเนอร์เว็บ inwporn และ rdads ทั่วไป --- */
+/* --- 6. แบนเนอร์รูปภาพโฆษณาเว็บดูหนัง/อนิเมะ (Anime CMS Ad Zones) --- */
+.imgAnadvertisement,
+div[class*="imgAnadvertisement"],
+div.img > a[target="_blank"],
+div.img01 > a[target="_blank"],
+
+/* --- 7. แบนเนอร์เว็บ inwporn และ rdads ทั่วไป --- */
 .rdads-zone,
 .rdads-zone-video_top,
 .rdads-zone-video_bottom,
@@ -36,7 +72,21 @@ aside[data-section*="banner"],
 .rdads-slider-bottom,
 #slider-r,
 #slider-l,
-#spin-r {
+#spin-r,
+
+/* --- 8. ลิงก์รูปภาพชี้ไปยังเว็บพนัน / Shortlink แปลกปลอมรอบตัวเล่น --- */
+a[href*="ufa"],
+a[href*="bet"],
+a[href*="casino"],
+a[href*="slot"],
+a[href*="lotto"],
+a[href*="huc66"],
+a[href*="huc99"],
+a[href*="chokbet"],
+a[href*="lockdown168"],
+a[href*="brazil999"],
+a[href*="sagame"],
+a[href*="sexygame"] {
     display: none !important;
     visibility: hidden !important;
     height: 0 !important;
