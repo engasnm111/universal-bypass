@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Universal Video Ad Skipper & Cleaner
 // @namespace    https://github.com/tampermonkey/scripts
-// @version      1.3.0
+// @version      1.3.1
 // @description  บล็อกและข้ามโฆษณาวิดีโออัตโนมัติ สำหรับเว็บดูหนัง อนิเมะ คลิป และสตรีมมิ่งทุกรูปแบบ โหลดคลิปหลักทันที 0 วิ ซ่อนป้ายโฆษณาและป๊อปอัป
 // @author       Antigravity
 // @match        *://*/*
@@ -39,7 +39,7 @@
         .player-overlay,
 
         /* --- 3. เลเยอร์ครอบดักคลิกตัวเล่นสตรีมมิ่ง & ปุ่มนับเวลาถอยหลัง --- */
-        .overlay,
+        .overlay[onclick*="window.open"],
         div[id^="overlay-"],
         div[id^="skip-"],
         .skip-btn,
@@ -94,18 +94,18 @@
         #spin-r,
 
         /* --- 8. ลิงก์รูปภาพชี้ไปยังเว็บพนัน / Shortlink แปลกปลอมรอบตัวเล่น --- */
-        a[href*="ufa"],
-        a[href*="bet"],
-        a[href*="casino"],
-        a[href*="slot"],
-        a[href*="lotto"],
-        a[href*="huc66"],
-        a[href*="huc99"],
-        a[href*="chokbet"],
-        a[href*="lockdown168"],
-        a[href*="brazil999"],
-        a[href*="sagame"],
-        a[href*="sexygame"] {
+        a[target="_blank"][href*="ufa"],
+        a[target="_blank"][href*="bet"],
+        a[target="_blank"][href*="casino"],
+        a[target="_blank"][href*="slot"],
+        a[target="_blank"][href*="lotto"],
+        a[target="_blank"][href*="huc66"],
+        a[target="_blank"][href*="huc99"],
+        a[target="_blank"][href*="chokbet"],
+        a[target="_blank"][href*="lockdown168"],
+        a[target="_blank"][href*="brazil999"],
+        a[target="_blank"][href*="sagame"],
+        a[target="_blank"][href*="sexygame"] {
             display: none !important;
             visibility: hidden !important;
             height: 0 !important;
@@ -152,7 +152,9 @@
 
     // Hook ระบบ JWPlayer สากล และระบบตัวเล่นโฆษณาหลายตัวซ้อน
     function wrapJwplayerInstance(playerInstance) {
-        if (!playerInstance || playerInstance.__universalHooked) return playerInstance;
+        if (!playerInstance || typeof playerInstance !== 'object' || playerInstance.__universalHooked) {
+            return playerInstance;
+        }
         playerInstance.__universalHooked = true;
 
         if (typeof playerInstance.setup === 'function') {
@@ -208,16 +210,17 @@
             return originalJwplayer;
         }
 
-        const wrapper = function (id) {
-            const instance = originalJwplayer.apply(this, arguments);
-            return wrapJwplayerInstance(instance);
-        };
+        const wrapper = new Proxy(originalJwplayer, {
+            apply(target, thisArg, argumentsList) {
+                const instance = Reflect.apply(target, thisArg, argumentsList);
+                return wrapJwplayerInstance(instance);
+            }
+        });
 
         try {
-            Object.assign(wrapper, originalJwplayer);
+            originalJwplayer.__wrappedByUniversal = true;
         } catch (e) { }
 
-        wrapper.__wrappedByUniversal = true;
         return wrapper;
     }
 
@@ -317,8 +320,8 @@
             }
         }
 
-        // --- B. ล้างเลเยอร์ครอบดักคลิก / ป๊อปอัปหน้าต่างลอย ---
-        const blockingOverlays = document.querySelectorAll('.overlay, [id^="overlay-"], #light, .white_content, .white_content2, .white_content3, .white_content02, .white_content03');
+        // --- B. ล้างเลเยอร์ครอบดักคลิกเฉพาะของโฆษณา / ป๊อปอัปหน้าต่างลอย ---
+        const blockingOverlays = document.querySelectorAll('div[id^="overlay-"], .overlay[onclick*="window.open"], #light, .white_content, .white_content2, .white_content3, .white_content02, .white_content03');
         blockingOverlays.forEach(el => {
             try {
                 el.remove();
@@ -328,13 +331,13 @@
             }
         });
 
-        // --- C. ตรวจจับและกดปุ่มข้ามโฆษณาทุกประเภท ---
+        // --- C. ตรวจจับและกดปุ่มข้ามโฆษณาเฉพาะตอนที่แสดงผลอยู่บนหน้าจอเท่านั้น (isElementVisible) ---
         const skipSelectors = [
             '#skipAdBtn',
             '#skip_btn',
             '#skip-ads-btn',
-            '.skip-btn',
-            'div[id^="skip-"]',
+            '.skip-btn[onclick*="skipAd"]',
+            'div[id^="skip-"][onclick*="skipAd"]',
             '.btn-skip',
             '.skipads',
             '.videoAdUiSkipButton',
@@ -346,7 +349,7 @@
         for (const selector of skipSelectors) {
             const btns = document.querySelectorAll(selector);
             btns.forEach(btn => {
-                if (btn && (isElementVisible(btn) || btn.classList.contains('skip-btn') || btn.id.startsWith('skip-'))) {
+                if (btn && isElementVisible(btn)) {
                     if (btn.hasAttribute('disabled') || btn.disabled) {
                         btn.disabled = false;
                         btn.removeAttribute('disabled');
@@ -358,11 +361,11 @@
             });
         }
 
-        // ค้นหาตามข้อความในปุ่มข้ามโฆษณาภาษาไทย/อังกฤษ
-        const allButtons = document.querySelectorAll('button, div[role="button"], a.btn, [class*="skip"]');
+        // ค้นหาตามข้อความในปุ่มข้ามโฆษณาภาษาไทย/อังกฤษ (เฉพาะปุ่มที่มองเห็นได้จริงเท่านั้น)
+        const allButtons = document.querySelectorAll('button, div[role="button"], a.btn');
         allButtons.forEach(btn => {
             const text = (btn.innerText || btn.textContent || '').trim();
-            if (/^(ข้ามโฆษณา|ข้าม|กดข้าม|กรุณารอสักครู่|กดข้ามได้ใน|Skip Ad|Skip|Close Ad)/i.test(text)) {
+            if (/^(ข้ามโฆษณา|ข้าม|กดข้าม|Skip Ad|Skip|Close Ad)/i.test(text) && isElementVisible(btn)) {
                 btn.disabled = false;
                 btn.removeAttribute('disabled');
                 btn.style.pointerEvents = 'auto';

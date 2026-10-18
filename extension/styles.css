@@ -20,7 +20,7 @@
 .player-overlay,
 
 /* --- 3. เลเยอร์ครอบดักคลิกตัวเล่นสตรีมมิ่ง & ปุ่มนับเวลาถอยหลัง --- */
-.overlay,
+.overlay[onclick*="window.open"],
 div[id^="overlay-"],
 div[id^="skip-"],
 .skip-btn,
@@ -75,18 +75,18 @@ div.img01 > a[target="_blank"],
 #spin-r,
 
 /* --- 8. ลิงก์รูปภาพชี้ไปยังเว็บพนัน / Shortlink แปลกปลอมรอบตัวเล่น --- */
-a[href*="ufa"],
-a[href*="bet"],
-a[href*="casino"],
-a[href*="slot"],
-a[href*="lotto"],
-a[href*="huc66"],
-a[href*="huc99"],
-a[href*="chokbet"],
-a[href*="lockdown168"],
-a[href*="brazil999"],
-a[href*="sagame"],
-a[href*="sexygame"] {
+a[target="_blank"][href*="ufa"],
+a[target="_blank"][href*="bet"],
+a[target="_blank"][href*="casino"],
+a[target="_blank"][href*="slot"],
+a[target="_blank"][href*="lotto"],
+a[target="_blank"][href*="huc66"],
+a[target="_blank"][href*="huc99"],
+a[target="_blank"][href*="chokbet"],
+a[target="_blank"][href*="lockdown168"],
+a[target="_blank"][href*="brazil999"],
+a[target="_blank"][href*="sagame"],
+a[target="_blank"][href*="sexygame"] {
     display: none !important;
     visibility: hidden !important;
     height: 0 !important;

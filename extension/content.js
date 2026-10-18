@@ -24,7 +24,9 @@
 
     // Hook ระบบ JWPlayer สากล และระบบตัวเล่นโฆษณาหลายตัวซ้อน
     function wrapJwplayerInstance(playerInstance) {
-        if (!playerInstance || playerInstance.__universalHooked) return playerInstance;
+        if (!playerInstance || typeof playerInstance !== 'object' || playerInstance.__universalHooked) {
+            return playerInstance;
+        }
         playerInstance.__universalHooked = true;
 
         if (typeof playerInstance.setup === 'function') {
@@ -80,16 +82,18 @@
             return originalJwplayer;
         }
 
-        const wrapper = function (id) {
-            const instance = originalJwplayer.apply(this, arguments);
-            return wrapJwplayerInstance(instance);
-        };
+        // ใช้ Proxy เพื่อให้การกำหนดค่าเช่น jwplayer.key = "..." ส่งผลถึงฟังก์ชันต้นฉบับโดยตรง
+        const wrapper = new Proxy(originalJwplayer, {
+            apply(target, thisArg, argumentsList) {
+                const instance = Reflect.apply(target, thisArg, argumentsList);
+                return wrapJwplayerInstance(instance);
+            }
+        });
 
         try {
-            Object.assign(wrapper, originalJwplayer);
+            originalJwplayer.__wrappedByUniversal = true;
         } catch (e) { }
 
-        wrapper.__wrappedByUniversal = true;
         return wrapper;
     }
 
@@ -189,8 +193,8 @@
             }
         }
 
-        // --- B. ล้างเลเยอร์ครอบดักคลิก / ป๊อปอัปหน้าต่างลอย ---
-        const blockingOverlays = document.querySelectorAll('.overlay, [id^="overlay-"], #light, .white_content, .white_content2, .white_content3, .white_content02, .white_content03');
+        // --- B. ล้างเลเยอร์ครอบดักคลิกเฉพาะของโฆษณา / ป๊อปอัปหน้าต่างลอย ---
+        const blockingOverlays = document.querySelectorAll('div[id^="overlay-"], .overlay[onclick*="window.open"], #light, .white_content, .white_content2, .white_content3, .white_content02, .white_content03');
         blockingOverlays.forEach(el => {
             try {
                 el.remove();
@@ -200,13 +204,13 @@
             }
         });
 
-        // --- C. ตรวจจับและกดปุ่มข้ามโฆษณาทุกประเภท ---
+        // --- C. ตรวจจับและกดปุ่มข้ามโฆษณาเฉพาะตอนที่แสดงผลอยู่บนหน้าจอเท่านั้น (isElementVisible) ---
         const skipSelectors = [
             '#skipAdBtn',
             '#skip_btn',
             '#skip-ads-btn',
-            '.skip-btn',
-            'div[id^="skip-"]',
+            '.skip-btn[onclick*="skipAd"]',
+            'div[id^="skip-"][onclick*="skipAd"]',
             '.btn-skip',
             '.skipads',
             '.videoAdUiSkipButton',
@@ -218,7 +222,7 @@
         for (const selector of skipSelectors) {
             const btns = document.querySelectorAll(selector);
             btns.forEach(btn => {
-                if (btn && (isElementVisible(btn) || btn.classList.contains('skip-btn') || btn.id.startsWith('skip-'))) {
+                if (btn && isElementVisible(btn)) {
                     if (btn.hasAttribute('disabled') || btn.disabled) {
                         btn.disabled = false;
                         btn.removeAttribute('disabled');
@@ -230,11 +234,11 @@
             });
         }
 
-        // ค้นหาตามข้อความในปุ่มข้ามโฆษณาภาษาไทย/อังกฤษ
-        const allButtons = document.querySelectorAll('button, div[role="button"], a.btn, [class*="skip"]');
+        // ค้นหาตามข้อความในปุ่มข้ามโฆษณาภาษาไทย/อังกฤษ (เฉพาะปุ่มที่มองเห็นได้จริงเท่านั้น)
+        const allButtons = document.querySelectorAll('button, div[role="button"], a.btn');
         allButtons.forEach(btn => {
             const text = (btn.innerText || btn.textContent || '').trim();
-            if (/^(ข้ามโฆษณา|ข้าม|กดข้าม|กรุณารอสักครู่|กดข้ามได้ใน|Skip Ad|Skip|Close Ad)/i.test(text)) {
+            if (/^(ข้ามโฆษณา|ข้าม|กดข้าม|Skip Ad|Skip|Close Ad)/i.test(text) && isElementVisible(btn)) {
                 btn.disabled = false;
                 btn.removeAttribute('disabled');
                 btn.style.pointerEvents = 'auto';
