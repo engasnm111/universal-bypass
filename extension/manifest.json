@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Universal Video Ad Skipper & Cleaner",
-  "version": "1.0.0",
-  "description": "บล็อกและข้ามโฆษณาวิดีโอบนเว็บดูหนังและสตรีมมิ่งอัตโนมัติ (inwporn, lumierecore, upnerd, play2porn และอื่นๆ)",
+  "version": "1.3.0",
+  "description": "บล็อกและข้ามโฆษณาวิดีโอบนเว็บดูหนัง อนิเมะ และคลิปสตรีมมิ่งอัตโนมัติ (suba-anime, kokora, inwporn, lumierecore, upnerd, play2porn, jwplayer และอื่นๆ)",
   "icons": {
     "16": "icons/icon16.png",
     "48": "icons/icon48.png",
