@@ -8,7 +8,7 @@
 .regis,
 #x9q,
 
-/* --- 2. เลเยอร์ครอบดักคลิก / Preroll Gate (เช่น เว็บคลิปหลุด / เว็บดูหนัง) --- */
+/* --- 2. เลเยอร์ครอบดักคลิก / Preroll Gate ของเครื่องเล่นวิดีโอ --- */
 #first-gate,
 #play-overlay,
 #preroll-container,
@@ -19,13 +19,13 @@
 .ad-overlay,
 .player-overlay,
 
-/* --- 3. เลเยอร์ครอบดักคลิก Kokora Player & ปุ่มนับเวลา (เช่น suba-anime.com และเว็บอนิเมะ) --- */
+/* --- 3. เลเยอร์ครอบดักคลิกตัวเล่นสตรีมมิ่ง & ปุ่มนับเวลาถอยหลัง --- */
 .overlay,
 div[id^="overlay-"],
 div[id^="skip-"],
 .skip-btn,
 
-/* --- 4. หน้าต่างป๊อปอัปและแบนเนอร์ลอย (เช่น suba-anime, เว็บดูหนัง/อนิเมะทั่วไป) --- */
+/* --- 4. หน้าต่างป๊อปอัปและแบนเนอร์ลอยรอบหน้าเว็บ --- */
 #light,
 .white_content,
 .white_content2,
@@ -56,13 +56,13 @@ aside[data-section*="banner"],
 .player-ads,
 #player-ads,
 
-/* --- 6. แบนเนอร์รูปภาพโฆษณาเว็บดูหนัง/อนิเมะ (Anime CMS Ad Zones) --- */
+/* --- 6. แบนเนอร์รูปภาพโฆษณาในโซนเนื้อหา --- */
 .imgAnadvertisement,
 div[class*="imgAnadvertisement"],
 div.img > a[target="_blank"],
 div.img01 > a[target="_blank"],
 
-/* --- 7. แบนเนอร์เว็บ inwporn และ rdads ทั่วไป --- */
+/* --- 7. แบนเนอร์สไลด์และโซนโฆษณาเครือข่าย --- */
 .rdads-zone,
 .rdads-zone-video_top,
 .rdads-zone-video_bottom,

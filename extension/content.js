@@ -12,7 +12,7 @@
     // 1. PLAYER CONFIG & GLOBAL JWPLAYER HOOKS
     // ========================================================
 
-    // Hook ระบบ Lumierecore (lumierecore.com / คลิปหลุด)
+    // Hook ระบบตัวเล่น Preroll Playlist
     try {
         Object.defineProperty(window, 'PLAYER_PRE_PLAYLIST_ENABLED', {
             configurable: true,
@@ -22,7 +22,7 @@
         });
     } catch (e) { }
 
-    // Hook ระบบ JWPlayer สากล (รองรับ Kokora Player ใน suba-anime.com และเว็บดูหนัง/อนิเมะทั่วไป)
+    // Hook ระบบ JWPlayer สากล และระบบตัวเล่นโฆษณาหลายตัวซ้อน
     function wrapJwplayerInstance(playerInstance) {
         if (!playerInstance || playerInstance.__universalHooked) return playerInstance;
         playerInstance.__universalHooked = true;
@@ -36,7 +36,7 @@
                     if (config.adschedule) delete config.adschedule;
                     if (config.schedule) delete config.schedule;
 
-                    // ตรวจจับโฆษณาของ Kokora Player และระบบ Custom JWPlayer Ads
+                    // ตรวจจับโฆษณาของ Custom Player และระบบ JWPlayer Ads
                     const sources = Array.isArray(config.sources) ? config.sources : (config.file ? [{ file: config.file }] : []);
                     const isAdSource = sources.some(s =>
                         s && (s.label === 'AD' || (typeof s.file === 'string' && /(googles\.video|Ads_Video|linkads|jsonads|\/ads?\/)/i.test(s.file)))
@@ -165,7 +165,7 @@
     }
 
     function checkAndBypassAds() {
-        // --- A. ปลดล็อก Preroll Gate (เว็บคลิปหลุดที่มี #first-gate และ #main-video-container) ---
+        // --- A. ปลดล็อก Preroll Gate ที่มี #first-gate และ #main-video-container ---
         const mainContainer = document.getElementById('main-video-container');
         const prerollContainer = document.getElementById('preroll-container');
         const prerollVideo = document.getElementById('preroll-video');
@@ -189,7 +189,7 @@
             }
         }
 
-        // --- B. ล้างเลเยอร์ครอบดักคลิก / ป๊อปอัปหน้าต่างลอย (suba-anime, kokora, modal-ads) ---
+        // --- B. ล้างเลเยอร์ครอบดักคลิก / ป๊อปอัปหน้าต่างลอย ---
         const blockingOverlays = document.querySelectorAll('.overlay, [id^="overlay-"], #light, .white_content, .white_content2, .white_content3, .white_content02, .white_content03');
         blockingOverlays.forEach(el => {
             try {
@@ -200,13 +200,13 @@
             }
         });
 
-        // --- C. ตรวจจับและกดปุ่มข้ามโฆษณาทุกประเภท (รวมถึง Kokora Player skip) ---
+        // --- C. ตรวจจับและกดปุ่มข้ามโฆษณาทุกประเภท ---
         const skipSelectors = [
-            '#skipAdBtn',         // upnerd / inwporn
-            '#skip_btn',          // lumierecore
-            '#skip-ads-btn',      // เว็บคลิปหลุด / preroll
-            '.skip-btn',          // kokora player (suba-anime)
-            'div[id^="skip-"]',   // kokora player (suba-anime)
+            '#skipAdBtn',
+            '#skip_btn',
+            '#skip-ads-btn',
+            '.skip-btn',
+            'div[id^="skip-"]',
             '.btn-skip',
             '.skipads',
             '.videoAdUiSkipButton',

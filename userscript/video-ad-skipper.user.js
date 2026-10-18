@@ -2,7 +2,7 @@
 // @name         Universal Video Ad Skipper & Cleaner
 // @namespace    https://github.com/tampermonkey/scripts
 // @version      1.3.0
-// @description  บล็อกและข้ามโฆษณาวิดีโออัตโนมัติ (suba-anime, kokora, inwporn, lumierecore, upnerd, play2porn, xn--12c1ezaww, เว็บดูหนัง/อนิเมะ/คลิปไทยทุกรูปแบบ) โหลดคลิปหลักทันที 0 วิ ซ่อนป้ายโฆษณาและป๊อปอัป
+// @description  บล็อกและข้ามโฆษณาวิดีโออัตโนมัติ สำหรับเว็บดูหนัง อนิเมะ คลิป และสตรีมมิ่งทุกรูปแบบ โหลดคลิปหลักทันที 0 วิ ซ่อนป้ายโฆษณาและป๊อปอัป
 // @author       Antigravity
 // @match        *://*/*
 // @run-at       document-start
@@ -27,7 +27,7 @@
         .regis,
         #x9q,
 
-        /* --- 2. เลเยอร์ครอบดักคลิก / Preroll Gate (เช่น เว็บคลิปหลุด / เว็บดูหนัง) --- */
+        /* --- 2. เลเยอร์ครอบดักคลิก / Preroll Gate ของเครื่องเล่นวิดีโอ --- */
         #first-gate,
         #play-overlay,
         #preroll-container,
@@ -38,13 +38,13 @@
         .ad-overlay,
         .player-overlay,
 
-        /* --- 3. เลเยอร์ครอบดักคลิก Kokora Player & ปุ่มนับเวลา (เช่น suba-anime.com และเว็บอนิเมะ) --- */
+        /* --- 3. เลเยอร์ครอบดักคลิกตัวเล่นสตรีมมิ่ง & ปุ่มนับเวลาถอยหลัง --- */
         .overlay,
         div[id^="overlay-"],
         div[id^="skip-"],
         .skip-btn,
 
-        /* --- 4. หน้าต่างป๊อปอัปและแบนเนอร์ลอย (เช่น suba-anime, เว็บดูหนัง/อนิเมะทั่วไป) --- */
+        /* --- 4. หน้าต่างป๊อปอัปและแบนเนอร์ลอยรอบหน้าเว็บ --- */
         #light,
         .white_content,
         .white_content2,
@@ -75,13 +75,13 @@
         .player-ads,
         #player-ads,
 
-        /* --- 6. แบนเนอร์รูปภาพโฆษณาเว็บดูหนัง/อนิเมะ (Anime CMS Ad Zones) --- */
+        /* --- 6. แบนเนอร์รูปภาพโฆษณาในโซนเนื้อหา --- */
         .imgAnadvertisement,
         div[class*="imgAnadvertisement"],
         div.img > a[target="_blank"],
         div.img01 > a[target="_blank"],
 
-        /* --- 7. แบนเนอร์เว็บ inwporn และ rdads ทั่วไป --- */
+        /* --- 7. แบนเนอร์สไลด์และโซนโฆษณาเครือข่าย --- */
         .rdads-zone,
         .rdads-zone-video_top,
         .rdads-zone-video_bottom,
@@ -140,7 +140,7 @@
     // 2. PLAYER CONFIG & GLOBAL JWPLAYER HOOKS
     // ========================================================
 
-    // Hook ระบบ Lumierecore (lumierecore.com / คลิปหลุด)
+    // Hook ระบบตัวเล่น Preroll Playlist
     try {
         Object.defineProperty(window, 'PLAYER_PRE_PLAYLIST_ENABLED', {
             configurable: true,
@@ -150,7 +150,7 @@
         });
     } catch (e) { }
 
-    // Hook ระบบ JWPlayer สากล (รองรับ Kokora Player ใน suba-anime.com และเว็บดูหนัง/อนิเมะทั่วไป)
+    // Hook ระบบ JWPlayer สากล และระบบตัวเล่นโฆษณาหลายตัวซ้อน
     function wrapJwplayerInstance(playerInstance) {
         if (!playerInstance || playerInstance.__universalHooked) return playerInstance;
         playerInstance.__universalHooked = true;
@@ -164,7 +164,7 @@
                     if (config.adschedule) delete config.adschedule;
                     if (config.schedule) delete config.schedule;
 
-                    // ตรวจจับโฆษณาของ Kokora Player และระบบ Custom JWPlayer Ads
+                    // ตรวจจับโฆษณาของ Custom Player และระบบ JWPlayer Ads
                     const sources = Array.isArray(config.sources) ? config.sources : (config.file ? [{ file: config.file }] : []);
                     const isAdSource = sources.some(s =>
                         s && (s.label === 'AD' || (typeof s.file === 'string' && /(googles\.video|Ads_Video|linkads|jsonads|\/ads?\/)/i.test(s.file)))
@@ -293,7 +293,7 @@
     }
 
     function checkAndBypassAds() {
-        // --- A. ปลดล็อก Preroll Gate (เว็บคลิปหลุดที่มี #first-gate และ #main-video-container) ---
+        // --- A. ปลดล็อก Preroll Gate ที่มี #first-gate และ #main-video-container ---
         const mainContainer = document.getElementById('main-video-container');
         const prerollContainer = document.getElementById('preroll-container');
         const prerollVideo = document.getElementById('preroll-video');
@@ -317,7 +317,7 @@
             }
         }
 
-        // --- B. ล้างเลเยอร์ครอบดักคลิก / ป๊อปอัปหน้าต่างลอย (suba-anime, kokora, modal-ads) ---
+        // --- B. ล้างเลเยอร์ครอบดักคลิก / ป๊อปอัปหน้าต่างลอย ---
         const blockingOverlays = document.querySelectorAll('.overlay, [id^="overlay-"], #light, .white_content, .white_content2, .white_content3, .white_content02, .white_content03');
         blockingOverlays.forEach(el => {
             try {
@@ -328,13 +328,13 @@
             }
         });
 
-        // --- C. ตรวจจับและกดปุ่มข้ามโฆษณาทุกประเภท (รวมถึง Kokora Player skip) ---
+        // --- C. ตรวจจับและกดปุ่มข้ามโฆษณาทุกประเภท ---
         const skipSelectors = [
-            '#skipAdBtn',         // upnerd / inwporn
-            '#skip_btn',          // lumierecore
-            '#skip-ads-btn',      // เว็บคลิปหลุด / preroll
-            '.skip-btn',          // kokora player (suba-anime)
-            'div[id^="skip-"]',   // kokora player (suba-anime)
+            '#skipAdBtn',
+            '#skip_btn',
+            '#skip-ads-btn',
+            '.skip-btn',
+            'div[id^="skip-"]',
             '.btn-skip',
             '.skipads',
             '.videoAdUiSkipButton',
