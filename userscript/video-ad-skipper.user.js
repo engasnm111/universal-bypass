@@ -6,7 +6,6 @@
 // @author       Antigravity
 // @match        *://*/*
 // @run-at       document-start
-// @all-frames   true
 // @grant        none
 // ==/UserScript==
 
