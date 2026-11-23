@@ -207,9 +207,19 @@
                url.includes('Ads_Video');
     }
 
+    // VAST / VMAP เป็นมาตรฐานกลางของโฆษณาวิดีโอ — จับจาก token ใน URL ไม่ใช่ชื่อโดเมน
+    // จึงใช้ได้กับทุก ad server โดยไม่ต้องรอเพิ่มชื่อเว็บทีละเจ้า
+    const VAST_TAG_RE = /(^|[^a-z0-9])(vast[0-9]?|vmap|ad[_-]?tag)([^a-z0-9]|$)/i;
+    const VAST_QUERY_RE = /(^|&)(vast[a-z0-9_-]*|vmap[a-z0-9_-]*|ad[_-]?tag[a-z0-9_-]*)(=|&|$)/i;
+
     function isVastAdEndpoint(url) {
         if (!url || typeof url !== 'string') return false;
-        return /magsrv\.com\/v\d+\/vast/i.test(url);
+        const queryStart = url.indexOf('?');
+        const path = queryStart === -1 ? url : url.slice(0, queryStart);
+        const query = queryStart === -1 ? '' : url.slice(queryStart + 1);
+        if (VAST_TAG_RE.test(path)) return true;
+        // ชื่อพารามิเตอร์โฆษณา (vastTag=..., adtag=...) ไม่ใช่ค่าที่บังเอิญมีคำว่า vast
+        return VAST_QUERY_RE.test(query);
     }
 
     function isAntiAdblockProbe(url, input, init) {
@@ -429,7 +439,26 @@
         });
     }
 
+    // แหล่งวิดีโอที่ชี้ไปยัง ad server / CDN โฆษณา — ใช้กับกรณีที่ตัวเล่นเล่นโฆษณา
+    // ใน <video> ตัวเดียวกับคลิป แล้วคอนเทนเนอร์ไม่มีชื่อบอกว่าเป็นโฆษณาเลย
+    const AD_SOURCE_TOKENS = [
+        'vast', 'vmap', 'preroll', 'pre-roll', 'midroll', 'adbreak', 'adserver',
+        'exoclick', 'exdynsrv', 'exosrv', 'pemsrv', 'magsrv', 'doubleclick'
+    ];
+    const AD_SOURCE_PATH_RE = /(^|\/)ads?\//;
+    const AD_SOURCE_NAME_RE = /[\/_.-]ads?(\.|\/|_|-)/;
+
+    function looksLikeAdSource(src) {
+        if (!src || typeof src !== 'string') return false;
+        const lower = src.toLowerCase();
+        if (AD_SOURCE_TOKENS.some(token => lower.includes(token))) return true;
+        return AD_SOURCE_PATH_RE.test(lower) || AD_SOURCE_NAME_RE.test(lower);
+    }
+
     function looksLikeAdVideo(v) {
+        // โหลดมาจาก ad server / VAST tag ชัดเจน ไม่ต้องรอชื่อ class ของคอนเทนเนอร์
+        if (looksLikeAdSource(v.currentSrc || v.src || '')) return true;
+
         const duration = v.duration;
         if (!duration || isNaN(duration) || duration <= 0 || duration >= 90) return false;
 
