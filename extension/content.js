@@ -526,6 +526,13 @@
         // --- 0. ล้างหน้าต่างแจ้งเตือน Anti-Adblock และเอฟเฟกต์เบลอหน้าจอ ---
         cleanupAntiAdblockOverlays();
 
+        // --- 0.2 ซ่อนลิงก์ที่ชี้ไปเว็บโฆษณา/เว็บพนัน (ตรวจที่ hostname) ---
+        hideAdLinks();
+
+        // ไม่มี <video> ในเอกสารนี้ = ไม่มีวิดีโอให้ข้าม ทุกอย่างที่เหลือ (กดปุ่ม,
+        // ลบ overlay) คือการไปยุ่งกับ UI ของเว็บปกติล้วน ๆ (เช่นเมนู/ปุ่มของ GitHub)
+        if (!document.querySelector('video')) return;
+
         // --- A. ปลดล็อก Preroll Gate ที่มี #first-gate และ #main-video-container ---
         const mainContainer = document.getElementById('main-video-container');
         const prerollContainer = document.getElementById('preroll-container');
@@ -560,13 +567,6 @@
                 el.style.pointerEvents = 'none';
             }
         });
-
-        // --- B2. ซ่อนลิงก์ที่ชี้ไปเว็บโฆษณา/เว็บพนัน (ตรวจที่ hostname) ---
-        hideAdLinks();
-
-        // ไม่มี <video> ในเอกสารนี้ = ไม่มีวิดีโอให้ข้าม การไปกดปุ่มอะไรก็ตาม
-        // เป็นความเสี่ยงล้วน ๆ (ไปกดเมนู/ปุ่มของเว็บปกติ เช่น GitHub)
-        if (!document.querySelector('video')) return;
 
         // --- C. ตรวจจับและกดปุ่มข้ามโฆษณาเฉพาะตอนที่แสดงผลอยู่บนหน้าจอเท่านั้น (isElementVisible) ---
         const skipSelectors = [
