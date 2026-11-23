@@ -409,6 +409,44 @@
         cleanupAntiAdblockOverlays();
     }
 
+    // ชื่อ class/id ที่บอกว่าเป็นกล่องโฆษณา (ใช้แทนการ hardcode id ของแต่ละเว็บ)
+    const AD_NAME_TOKENS = new Set([
+        'ad', 'ads', 'adv', 'adbox', 'adslot', 'adunit', 'advert', 'adverts',
+        'sponsor', 'sponsored', 'preroll', 'promo', 'commercial'
+    ]);
+
+    function hasAdNameToken(el) {
+        if (!el) return false;
+        const className = typeof el.className === 'string'
+            ? el.className
+            : (el.getAttribute ? (el.getAttribute('class') || '') : '');
+        const raw = `${el.id || ''} ${className}`.toLowerCase();
+        if (!raw.trim()) return false;
+        return raw.split(/[^a-z0-9]+/).some(token => {
+            if (!token) return false;
+            if (AD_NAME_TOKENS.has(token)) return true;
+            return token.startsWith('advert') || token.startsWith('preroll');
+        });
+    }
+
+    function looksLikeAdVideo(v) {
+        const duration = v.duration;
+        if (!duration || isNaN(duration) || duration <= 0 || duration >= 90) return false;
+
+        // คอนเทนเนอร์ที่รู้จักจากของเดิม
+        if (v.closest('#player_content') || v.closest('#preroll-container') ||
+            v.closest('#kokora') || v.id === 'preroll-video') {
+            return true;
+        }
+
+        // คอนเทนเนอร์ที่ชื่อสื่อว่าเป็นโฆษณา (ตรวจย้อนขึ้นไป 4 ชั้น)
+        let node = v.parentElement;
+        for (let depth = 0; depth < 4 && node; depth++, node = node.parentElement) {
+            if (hasAdNameToken(node)) return true;
+        }
+        return false;
+    }
+
     let _textScanTick = 0;
 
     function checkAndBypassAds() {
@@ -493,24 +531,37 @@
                     try { btn.click(); } catch (e) { }
                 }
             });
+
+            // ปุ่มข้ามแบบไอคอน/ไม่มีข้อความ: ตรวจจาก class/id/aria แทนการ hardcode ต่อเว็บ
+            const skipLike = document.querySelectorAll(
+                '[class*="skip" i], [id*="skip" i], [aria-label*="skip" i], [title*="skip" i]'
+            );
+            skipLike.forEach(btn => {
+                if (!isElementVisible(btn)) return;
+                if (btn.tagName === 'A') {
+                    const href = btn.getAttribute('href') || '';
+                    if (href.startsWith('#')) return; // skip-link เพื่อ accessibility ไม่ใช่โฆษณา
+                }
+                const label = `${btn.getAttribute('aria-label') || ''} ${btn.getAttribute('title') || ''} ${btn.textContent || ''}`;
+                if (/skip\s*(to)?\s*(content|main|navigation|search)/i.test(label)) return;
+                if (btn.hasAttribute('disabled') || btn.disabled) {
+                    btn.disabled = false;
+                    btn.removeAttribute('disabled');
+                }
+                btn.style.pointerEvents = 'auto';
+                try { btn.click(); } catch (e) { }
+            });
         }
 
-        // --- D. เร่งความเร็วคลิปโฆษณาที่กำลังเล่นอยู่ (สั้นกว่า 90 วินาที) ---
+        // --- D. เร่งความเร็วคลิปโฆษณาที่กำลังเล่นอยู่ ---
         const videos = document.querySelectorAll('video');
         videos.forEach(v => {
-            const isShortAd = v.duration && !isNaN(v.duration) && v.duration > 0 && v.duration < 90;
-            const isInAdBox = v.closest('#player_content') ||
-                              v.closest('#preroll-container') ||
-                              v.closest('#kokora') ||
-                              v.id === 'preroll-video';
-
-            if (isShortAd && isInAdBox) {
-                try {
-                    v.muted = true;
-                    v.playbackRate = 16.0;
-                    v.currentTime = v.duration;
-                } catch (e) { }
-            }
+            if (!looksLikeAdVideo(v)) return;
+            try {
+                v.muted = true;
+                v.playbackRate = 16.0;
+                v.currentTime = v.duration;
+            } catch (e) { }
         });
     }
 

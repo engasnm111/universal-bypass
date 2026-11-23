@@ -14,5 +14,6 @@ $RECYCLE.BIN/
 *.sln
 *.sw?
 scratch/
+thoughts/
 *.crx
 *.pem

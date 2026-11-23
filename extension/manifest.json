@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Universal Video Ad Skipper & Cleaner",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "description": "บล็อกและข้ามโฆษณาวิดีโอบนเว็บดูหนัง อนิเมะ และสตรีมมิ่งอัตโนมัติ พร้อมบายพาสหน้าต่างแจ้งเตือนปิด AdBlock โหลดคลิปหลักทันที 0 วิ ตัดโฆษณา Pre-roll ซ่อนป้ายและป๊อปอัป",
   "icons": {
     "16": "icons/icon16.png",
