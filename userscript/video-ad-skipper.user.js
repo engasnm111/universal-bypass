@@ -403,15 +403,53 @@
         const originalSend = window.XMLHttpRequest.prototype.send;
         window.XMLHttpRequest.prototype.send = function (...args) {
             if (this._mockAdType) {
-                const mockBody = this._mockAdType === 'probe'
+                // ต้องคืนค่าตาม responseType ของผู้เรียก ไม่งั้นตัวเล่นที่อ่าน VAST เป็น
+                // Document (หรือ JSON) จะ parse ไม่ได้แล้วเล่นโฆษณาต่อแทนที่จะข้าม
+                const responseType = this.responseType || '';
+                const isVast = this._mockAdType === 'vast';
+                const mockText = this._mockAdType === 'probe'
                     ? ''
-                    : (this._mockAdType === 'vast' ? '<VAST version="3.0"></VAST>' : '{}');
+                    : (isVast ? '<VAST version="3.0"></VAST>' : '{}');
+
+                // arraybuffer/blob จำลองไม่ได้แบบไม่โกหกข้อมูล ปล่อยให้ยิงจริง
+                if (responseType === 'arraybuffer' || responseType === 'blob') {
+                    return originalSend.apply(this, args);
+                }
+
+                let mockResponse = mockText;
+                if (responseType === 'json') {
+                    try { mockResponse = JSON.parse(mockText); } catch (e) { mockResponse = null; }
+                } else if (responseType === 'document') {
+                    mockResponse = null;
+                    try {
+                        mockResponse = new DOMParser().parseFromString(
+                            mockText || '<VAST version="3.0"></VAST>', 'text/xml'
+                        );
+                    } catch (e) { }
+                }
+
+                const contentType = this._mockAdType === 'probe'
+                    ? 'application/javascript'
+                    : (isVast ? 'application/xml' : 'application/json');
+
                 Object.defineProperty(this, 'readyState', { configurable: true, get: () => 4 });
                 Object.defineProperty(this, 'status', { configurable: true, get: () => 200 });
-                Object.defineProperty(this, 'responseText', { configurable: true, get: () => mockBody });
-                Object.defineProperty(this, 'response', { configurable: true, get: () => mockBody });
+                Object.defineProperty(this, 'statusText', { configurable: true, get: () => 'OK' });
+                Object.defineProperty(this, 'responseURL', { configurable: true, get: () => '' });
+                Object.defineProperty(this, 'responseText', { configurable: true, get: () => mockText });
+                Object.defineProperty(this, 'response', { configurable: true, get: () => mockResponse });
+                Object.defineProperty(this, 'getResponseHeader', {
+                    configurable: true,
+                    value: (name) => String(name).toLowerCase() === 'content-type' ? contentType : null
+                });
+                Object.defineProperty(this, 'getAllResponseHeaders', {
+                    configurable: true,
+                    value: () => `content-type: ${contentType}\r\n`
+                });
+
                 this.dispatchEvent(new Event('readystatechange'));
                 this.dispatchEvent(new Event('load'));
+                this.dispatchEvent(new Event('loadend'));
                 return;
             }
             return originalSend.apply(this, args);
@@ -503,6 +541,8 @@
         cleanupAntiAdblockOverlays();
     }
 
+    let _textScanTick = 0;
+
     function checkAndBypassAds() {
         // --- 0. ล้างหน้าต่างแจ้งเตือน Anti-Adblock และเอฟเฟกต์เบลอหน้าจอ ---
         cleanupAntiAdblockOverlays();
@@ -572,17 +612,20 @@
             });
         }
 
-        // ค้นหาตามข้อความในปุ่มข้ามโฆษณาภาษาไทย/อังกฤษ (เฉพาะปุ่มที่มองเห็นได้จริงเท่านั้น)
-        const allButtons = document.querySelectorAll('button, div[role="button"], a.btn');
-        allButtons.forEach(btn => {
-            const text = (btn.innerText || btn.textContent || '').trim();
-            if (/^(ข้ามโฆษณา|ข้าม|กดข้าม|Skip Ad|Skip|Close Ad)/i.test(text) && isElementVisible(btn)) {
-                btn.disabled = false;
-                btn.removeAttribute('disabled');
-                btn.style.pointerEvents = 'auto';
-                try { btn.click(); } catch (e) { }
-            }
-        });
+        // ค้นหาปุ่มข้ามโฆษณาจากข้อความ (ทำทุก ~1 วินาที เพราะ getComputedStyle/innerText
+        // บนทุกปุ่มในทุกเฟรมทุก 350ms ทำให้เกิด layout thrash บนมือถือ)
+        if (++_textScanTick % 3 === 0) {
+            const allButtons = document.querySelectorAll('button, div[role="button"], a.btn');
+            allButtons.forEach(btn => {
+                const text = (btn.textContent || '').trim();
+                if (/^(ข้ามโฆษณา|ข้าม|กดข้าม|Skip Ad|Skip|Close Ad)/i.test(text) && isElementVisible(btn)) {
+                    btn.disabled = false;
+                    btn.removeAttribute('disabled');
+                    btn.style.pointerEvents = 'auto';
+                    try { btn.click(); } catch (e) { }
+                }
+            });
+        }
 
         // --- D. เร่งความเร็วคลิปโฆษณาที่กำลังเล่นอยู่ (สั้นกว่า 90 วินาที) ---
         const videos = document.querySelectorAll('video');
