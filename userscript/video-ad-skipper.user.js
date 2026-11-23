@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Universal Video Ad Skipper & Cleaner
 // @namespace    https://github.com/tampermonkey/scripts
-// @version      1.6.0
+// @version      1.6.1
 // @description  บล็อกและข้ามโฆษณาวิดีโออัตโนมัติ พร้อมบายพาสหน้าต่างแจ้งเตือนปิด AdBlock สำหรับเว็บดูหนัง อนิเมะ คลิป และสตรีมมิ่งทุกรูปแบบ โหลดคลิปหลักทันที 0 วิ ซ่อนป้ายโฆษณาและป๊อปอัป
 // @author       Antigravity
 // @match        *://*/*
@@ -331,6 +331,50 @@
         return '';
     }
 
+    // ชื่อโดเมนที่บ่งชี้ว่าเป็นโฆษณา/เว็บพนัน — เทียบที่ hostname เท่านั้น
+    // (เดิมเทียบ substring ของ URL ทั้งเส้น ทำให้ลิงก์ปกติที่มีคำว่า bet/slot
+    //  ในพาธหรือ query โดนบล็อก/ซ่อนไปด้วย)
+    const AD_HOST_LABELS = [
+        'ufa', 'ufabet', 'bet365', 'sbobet', 'casino', 'baccarat', 'pgslot', 'gclub',
+        'chokbet', 'huc66', 'huc99', 'lockdown168', 'brazil999', 'sagame', 'sexygame',
+        'darkadv', 'linkads', 'jsonads', 'magsrv', 'pemsrv', 'exosrv', 'exdynsrv',
+        'exoclick', 'doubleclick', 'googles'
+    ];
+    // label สั้น ๆ ที่ต้องตรงทั้งก้อน ไม่งั้นจะไปโดนโดเมนอื่นที่แค่มีคำนี้อยู่ข้างใน
+    const AD_HOST_EXACT_LABELS = ['me356', 'we356'];
+    // โดเมนที่สั้นเกินกว่าจะใช้ label เดี่ยว ๆ ได้ (label 't' จะไปโดน t.co ของ Twitter)
+    const AD_HOST_EXACT_HOSTS = ['line.me', 't.ly', 'cutt.ly', 'rebrand.ly', 'ibit.ly', 'sxsx.world'];
+
+    function isAdHost(url) {
+        if (typeof url !== 'string' || !url) return false;
+        let host;
+        try {
+            host = new URL(url, location.href).hostname.toLowerCase();
+        } catch (e) {
+            return false;
+        }
+        if (!host) return false;
+        if (AD_HOST_EXACT_HOSTS.some(h => host === h || host.endsWith('.' + h))) return true;
+        return host.split('.').some(label => {
+            if (!label) return false;
+            if (AD_HOST_EXACT_LABELS.includes(label)) return true;
+            return AD_HOST_LABELS.some(token => label.includes(token));
+        });
+    }
+
+    // ซ่อนลิงก์ที่ชี้ไปเว็บโฆษณา/เว็บพนัน (ทำแทน CSS ที่ใช้ substring ของ href)
+    function hideAdLinks() {
+        document.querySelectorAll('a[href]').forEach(a => {
+            if (a.dataset && a.dataset.universalAdChecked) return;
+            if (a.dataset) a.dataset.universalAdChecked = '1';
+            const href = a.getAttribute('href') || '';
+            if (!href || href.charAt(0) === '#') return;
+            if (!isAdHost(href)) return;
+            a.style.setProperty('display', 'none', 'important');
+            a.style.setProperty('pointer-events', 'none', 'important');
+        });
+    }
+
     function isVideoAdEndpoint(url) {
         if (!url || typeof url !== 'string') return false;
         return url.includes('linkads.darkadv.com') ||
@@ -649,6 +693,13 @@
             }
         });
 
+        // --- B2. ซ่อนลิงก์ที่ชี้ไปเว็บโฆษณา/เว็บพนัน (ตรวจที่ hostname) ---
+        hideAdLinks();
+
+        // ไม่มี <video> ในเอกสารนี้ = ไม่มีวิดีโอให้ข้าม การไปกดปุ่มอะไรก็ตาม
+        // เป็นความเสี่ยงล้วน ๆ (ไปกดเมนู/ปุ่มของเว็บปกติ เช่น GitHub)
+        if (!document.querySelector('video')) return;
+
         // --- C. ตรวจจับและกดปุ่มข้ามโฆษณาเฉพาะตอนที่แสดงผลอยู่บนหน้าจอเท่านั้น (isElementVisible) ---
         const skipSelectors = [
             '#skipAdBtn',
@@ -734,12 +785,9 @@
     // ========================================================
     const originalOpen = window.open;
     window.open = function (url, target, features) {
-        if (typeof url === 'string') {
-            const isAd = /(ufa|bet|casino|slot|darkadv|lotto|baccarat|pgslot|gclub|chokbet|huc66|huc99|lockdown168|brazil999|sagame|sexygame|line\.me|t\.ly|linkads|jsonads|me356|we356|cutt\.ly|rebrand\.ly|ibit\.ly|sxsx\.world|googles\.video|magsrv\.com|pemsrv\.com|exosrv\.com|exdynsrv\.com|exoclick\.com)/i.test(url);
-            if (isAd) {
-                console.log('[Universal AdBlocker] Blocked popup window:', url);
-                return null;
-            }
+        if (typeof url === 'string' && isAdHost(url)) {
+            console.log('[Universal AdBlocker] Blocked popup window:', url);
+            return null;
         }
         return originalOpen.call(this, url, target, features);
     };

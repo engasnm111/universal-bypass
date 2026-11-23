@@ -78,21 +78,7 @@ div.img01 > a[target="_blank"],
 .rdads-slider-bottom,
 #slider-r,
 #slider-l,
-#spin-r,
-
-/* --- 8. ลิงก์รูปภาพชี้ไปยังเว็บพนัน / Shortlink แปลกปลอมรอบตัวเล่น --- */
-a[target="_blank"][href*="ufa"],
-a[target="_blank"][href*="bet"],
-a[target="_blank"][href*="casino"],
-a[target="_blank"][href*="slot"],
-a[target="_blank"][href*="lotto"],
-a[target="_blank"][href*="huc66"],
-a[target="_blank"][href*="huc99"],
-a[target="_blank"][href*="chokbet"],
-a[target="_blank"][href*="lockdown168"],
-a[target="_blank"][href*="brazil999"],
-a[target="_blank"][href*="sagame"],
-a[target="_blank"][href*="sexygame"] {
+#spin-r {
     display: none !important;
     visibility: hidden !important;
     height: 0 !important;
