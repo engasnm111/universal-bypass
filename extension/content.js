@@ -9,7 +9,83 @@
     window.__universalAdSkipperLoaded = true;
 
     // ========================================================
-    // 1. PLAYER CONFIG & GLOBAL JWPLAYER HOOKS
+    // 1. ANTI-ADBLOCK & ANTI-DEVTOOLS BYPASS ENGINE
+    // ========================================================
+
+    // Layer 1: ล็อกค่า mdpDeBlockerDestroyer ให้ระบบตรวจจับ AdBlock หยุดทำงานตั้งแต่ต้นทาง
+    try {
+        Object.defineProperty(window, 'mdpDeBlockerDestroyer', {
+            configurable: true,
+            enumerable: true,
+            get: () => true,
+            set: () => { }
+        });
+    } catch (e) {
+        try { window.mdpDeBlockerDestroyer = true; } catch (e2) { }
+    }
+
+    // Layer 2: ดักจับคอนฟิก mdpDeBlocker และสร้าง Bait Element (#mdp-deblocker-ads)
+    let _mdpDeBlockerRef = window.mdpDeBlocker;
+    let _mdpDeBlockerPrefix = null;
+
+    function isSafeCssToken(str) {
+        return typeof str === 'string' && /^[a-zA-Z0-9_-]+$/.test(str);
+    }
+
+    function ensureDeBlockerBait() {
+        if (document.body && !document.getElementById('mdp-deblocker-ads')) {
+            const bait = document.createElement('div');
+            bait.id = 'mdp-deblocker-ads';
+            bait.style.display = 'none';
+            document.body.appendChild(bait);
+        }
+    }
+
+    function handleDeBlockerConfig(val) {
+        _mdpDeBlockerRef = val;
+        if (val && typeof val === 'object') {
+            if (isSafeCssToken(val.prefix)) {
+                _mdpDeBlockerPrefix = val.prefix;
+            }
+            ensureDeBlockerBait();
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', ensureDeBlockerBait, { once: true });
+            }
+        }
+    }
+
+    if (typeof window.mdpDeBlocker !== 'undefined') {
+        handleDeBlockerConfig(window.mdpDeBlocker);
+    }
+    try {
+        Object.defineProperty(window, 'mdpDeBlocker', {
+            configurable: true,
+            enumerable: true,
+            get: () => _mdpDeBlockerRef,
+            set: handleDeBlockerConfig
+        });
+    } catch (e) { }
+
+    // Layer 3: ปิดการทำงานของสคริปต์ตรวจจับ DevTools ที่สั่งเด้งออกจากหน้าตัวเล่น
+    try {
+        const noopDevtoolsDetector = {
+            addListener: () => { },
+            removeListener: () => { },
+            launch: () => { },
+            stop: () => { },
+            isLaunch: () => false,
+            setDetectDelay: () => { }
+        };
+        Object.defineProperty(window, 'devtoolsDetector', {
+            configurable: true,
+            enumerable: true,
+            get: () => noopDevtoolsDetector,
+            set: () => { }
+        });
+    } catch (e) { }
+
+    // ========================================================
+    // 2. PLAYER CONFIG & GLOBAL JWPLAYER HOOKS
     // ========================================================
 
     // Hook ระบบตัวเล่น Preroll Playlist
@@ -114,8 +190,15 @@
     }
 
     // ========================================================
-    // 2. NETWORK INTERCEPTOR (ดักจับ API โฆษณาวิดีโอ)
+    // 3. NETWORK INTERCEPTOR (ดักจับ API โฆษณาและ Anti-Adblock Probe)
     // ========================================================
+    function getRequestUrl(input) {
+        if (typeof input === 'string') return input;
+        if (input && typeof input.url === 'string') return input.url;
+        if (input && typeof input.href === 'string') return input.href;
+        return '';
+    }
+
     function isVideoAdEndpoint(url) {
         if (!url || typeof url !== 'string') return false;
         return url.includes('linkads.darkadv.com') ||
@@ -124,10 +207,42 @@
                url.includes('Ads_Video');
     }
 
+    function isVastAdEndpoint(url) {
+        if (!url || typeof url !== 'string') return false;
+        return /magsrv\.com\/v\d+\/vast/i.test(url);
+    }
+
+    function isAntiAdblockProbe(url, input, init) {
+        if (!url || typeof url !== 'string') return false;
+        if (/pagead2\.googlesyndication\.com\/pagead\/js\/adsbygoogle\.js/i.test(url)) {
+            return true;
+        }
+        const method = ((init && init.method) || (input && input.method) || 'GET').toUpperCase();
+        const mode = ((init && init.mode) || (input && input.mode) || '').toLowerCase();
+        if (method === 'HEAD' || mode === 'no-cors') {
+            return /(googlesyndication\.com\/pagead|doubleclick\.net\/|adservice\.google\.|\/js\/ads\.js(\?|$)|\/prebid-ads\.js(\?|$))/i.test(url);
+        }
+        return false;
+    }
+
     if (window.fetch) {
         const originalFetch = window.fetch;
         window.fetch = async function (...args) {
-            const url = typeof args[0] === 'string' ? args[0] : (args[0] && args[0].url ? args[0].url : '');
+            const input = args[0];
+            const init = args[1];
+            const url = getRequestUrl(input);
+            if (isAntiAdblockProbe(url, input, init)) {
+                return new Response('', {
+                    status: 200,
+                    headers: { 'Content-Type': 'application/javascript' }
+                });
+            }
+            if (isVastAdEndpoint(url)) {
+                return new Response('<VAST version="3.0"></VAST>', {
+                    status: 200,
+                    headers: { 'Content-Type': 'application/xml' }
+                });
+            }
             if (isVideoAdEndpoint(url)) {
                 return new Response(JSON.stringify({}), {
                     status: 200,
@@ -141,18 +256,29 @@
     if (window.XMLHttpRequest) {
         const originalOpen = window.XMLHttpRequest.prototype.open;
         window.XMLHttpRequest.prototype.open = function (method, url, ...rest) {
-            if (isVideoAdEndpoint(url)) {
-                this._isAdUrl = true;
+            const urlStr = getRequestUrl(url);
+            this._mockAdType = null;
+            if (isAntiAdblockProbe(urlStr, { method })) {
+                this._mockAdType = 'probe';
+            } else if (isVastAdEndpoint(urlStr)) {
+                this._mockAdType = 'vast';
+            } else if (isVideoAdEndpoint(urlStr)) {
+                this._mockAdType = 'json';
             }
             return originalOpen.call(this, method, url, ...rest);
         };
 
         const originalSend = window.XMLHttpRequest.prototype.send;
         window.XMLHttpRequest.prototype.send = function (...args) {
-            if (this._isAdUrl) {
-                Object.defineProperty(this, 'status', { get: () => 200 });
-                Object.defineProperty(this, 'responseText', { get: () => '{}' });
-                Object.defineProperty(this, 'response', { get: () => '{}' });
+            if (this._mockAdType) {
+                const mockBody = this._mockAdType === 'probe'
+                    ? ''
+                    : (this._mockAdType === 'vast' ? '<VAST version="3.0"></VAST>' : '{}');
+                Object.defineProperty(this, 'readyState', { configurable: true, get: () => 4 });
+                Object.defineProperty(this, 'status', { configurable: true, get: () => 200 });
+                Object.defineProperty(this, 'responseText', { configurable: true, get: () => mockBody });
+                Object.defineProperty(this, 'response', { configurable: true, get: () => mockBody });
+                this.dispatchEvent(new Event('readystatechange'));
                 this.dispatchEvent(new Event('load'));
                 return;
             }
@@ -161,14 +287,94 @@
     }
 
     // ========================================================
-    // 3. AUTO-SKIP & GATE BYPASS ENGINE
+    // 4. AUTO-SKIP & GATE BYPASS ENGINE
     // ========================================================
     function isElementVisible(el) {
         if (!el) return false;
         return !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length);
     }
 
+    function cleanupAntiAdblockOverlays() {
+        const prefixes = new Set();
+
+        if (isSafeCssToken(_mdpDeBlockerPrefix)) {
+            prefixes.add(_mdpDeBlockerPrefix);
+        }
+        if (window.mdpDeBlocker && isSafeCssToken(window.mdpDeBlocker.prefix)) {
+            prefixes.add(window.mdpDeBlocker.prefix);
+        }
+
+        if (document.body && document.body.classList) {
+            Array.from(document.body.classList).forEach(cls => {
+                const match = cls.match(/^(wp-[a-z0-9]+-[a-z0-9]+)-blur$/i);
+                if (match && isSafeCssToken(match[1])) {
+                    prefixes.add(match[1]);
+                }
+            });
+        }
+
+        document.querySelectorAll('div[class*="-modal"].active').forEach(el => {
+            const text = el.textContent || '';
+            if (/please\s+close\s+up\s+the\s+ad\s*blocker|disable\s+ad\s*block.*reload|ad\s*blocker\s+detected/i.test(text)) {
+                const classList = el.classList
+                    ? Array.from(el.classList)
+                    : (typeof el.className === 'string' ? el.className.split(/\s+/) : []);
+                classList.forEach(cls => {
+                    const match = cls.match(/^([a-zA-Z0-9_-]+)-modal$/);
+                    if (match && isSafeCssToken(match[1])) {
+                        prefixes.add(match[1]);
+                    }
+                });
+            }
+        });
+
+        let cleaned = false;
+        prefixes.forEach(prefix => {
+            document.querySelectorAll(`.${prefix}-blackout, .${prefix}-wrapper, .${prefix}-modal`).forEach(el => {
+                cleaned = true;
+                try {
+                    el.remove();
+                } catch (e) {
+                    el.style.display = 'none';
+                    el.style.pointerEvents = 'none';
+                }
+            });
+
+            if (document.body && document.body.classList) {
+                Array.from(document.body.classList).forEach(cls => {
+                    if (cls.startsWith(`${prefix}-`)) {
+                        document.body.classList.remove(cls);
+                        cleaned = true;
+                    }
+                });
+            }
+        });
+
+        if (cleaned) {
+            if (document.body) {
+                if (document.body.style) {
+                    document.body.style.cursor = '';
+                    document.body.style.overflow = '';
+                }
+                document.body.onselectstart = null;
+                document.body.oncontextmenu = null;
+            }
+            document.oncontextmenu = null;
+            document.ondragstart = null;
+            document.onkeydown = null;
+        }
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', cleanupAntiAdblockOverlays, { once: true });
+    } else {
+        cleanupAntiAdblockOverlays();
+    }
+
     function checkAndBypassAds() {
+        // --- 0. ล้างหน้าต่างแจ้งเตือน Anti-Adblock และเอฟเฟกต์เบลอหน้าจอ ---
+        cleanupAntiAdblockOverlays();
+
         // --- A. ปลดล็อก Preroll Gate ที่มี #first-gate และ #main-video-container ---
         const mainContainer = document.getElementById('main-video-container');
         const prerollContainer = document.getElementById('preroll-container');
@@ -194,7 +400,7 @@
         }
 
         // --- B. ล้างเลเยอร์ครอบดักคลิกเฉพาะของโฆษณา / ป๊อปอัปหน้าต่างลอย ---
-        const blockingOverlays = document.querySelectorAll('div[id^="overlay-"], .overlay[onclick*="window.open"], #light, .white_content, .white_content2, .white_content3, .white_content02, .white_content03');
+        const blockingOverlays = document.querySelectorAll('div[id^="overlay-"], .overlay[onclick*="window.open"], #light, .white_content, .white_content2, .white_content3, .white_content02, .white_content03, #adStop, .pppx');
         blockingOverlays.forEach(el => {
             try {
                 el.remove();
@@ -269,12 +475,12 @@
     setInterval(checkAndBypassAds, 350);
 
     // ========================================================
-    // 4. ANTI-POPUP (บล็อกหน้าต่างเว็บพนันเด้งกวนใจ)
+    // 5. ANTI-POPUP (บล็อกหน้าต่างเว็บพนันและเครือข่ายโฆษณาเด้งกวนใจ)
     // ========================================================
     const originalOpen = window.open;
     window.open = function (url, target, features) {
         if (typeof url === 'string') {
-            const isAd = /(ufa|bet|casino|slot|darkadv|lotto|baccarat|pgslot|gclub|chokbet|huc66|huc99|lockdown168|brazil999|sagame|sexygame|line\.me|t\.ly|linkads|jsonads|me356|we356|cutt\.ly|rebrand\.ly|ibit\.ly|sxsx\.world|googles\.video)/i.test(url);
+            const isAd = /(ufa|bet|casino|slot|darkadv|lotto|baccarat|pgslot|gclub|chokbet|huc66|huc99|lockdown168|brazil999|sagame|sexygame|line\.me|t\.ly|linkads|jsonads|me356|we356|cutt\.ly|rebrand\.ly|ibit\.ly|sxsx\.world|googles\.video|magsrv\.com|pemsrv\.com|exosrv\.com|exdynsrv\.com|exoclick\.com)/i.test(url);
             if (isAd) {
                 console.log('[Universal AdBlocker] Blocked popup window:', url);
                 return null;

@@ -19,11 +19,14 @@
 .ad-overlay,
 .player-overlay,
 
-/* --- 3. เลเยอร์ครอบดักคลิกตัวเล่นสตรีมมิ่ง & ปุ่มนับเวลาถอยหลัง --- */
+/* --- 3. เลเยอร์ครอบดักคลิกตัวเล่นสตรีมมิ่ง, ป๊อปอัปตอนหยุดเล่น & ปุ่มนับเวลาถอยหลัง --- */
 .overlay[onclick*="window.open"],
 div[id^="overlay-"],
 div[id^="skip-"],
 .skip-btn,
+#adStop,
+div.rek:has(> .rek_close),
+.pppx,
 
 /* --- 4. หน้าต่างป๊อปอัปและแบนเนอร์ลอยรอบหน้าเว็บ --- */
 #light,
@@ -55,6 +58,9 @@ aside[data-section*="banner"],
 .ads_bottom,
 .player-ads,
 #player-ads,
+.ads-above-single,
+.ads-below-single,
+ins[data-zoneid][class^="eas"],
 
 /* --- 6. แบนเนอร์รูปภาพโฆษณาในโซนเนื้อหา --- */
 .imgAnadvertisement,
