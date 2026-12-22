@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+    branches: [main, dev]
+
+permissions:
+  contents: read
+
+jobs:
+  verify-and-package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Check userscript sync
+        run: npm run check:sync
+
+      - name: Run unit and DOM tests
+        run: npm test
+
+      - name: Package extension and userscript
+        run: npm run package
+
+      - name: Verify zip archive integrity
+        run: |
+          ZIP_FILE=$(ls dist/universal-bypass-extension-v*.zip)
+          unzip -t "$ZIP_FILE"
+          unzip -Z1 "$ZIP_FILE" | grep -qx 'manifest.json'
+
+      - name: Upload packaged artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: universal-bypass-dist
+          path: dist/
