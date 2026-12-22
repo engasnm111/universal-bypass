@@ -8,6 +8,43 @@
 
 ส่วนขยายเบราว์เซอร์ (Manifest V3) และสคริปต์ Tampermonkey สำหรับข้ามโฆษณาวิดีโอ pre-roll บายพาสหน้าต่างบังคับปิดตัวบล็อกโฆษณา ดักคำขอโฆษณา HTML/VAST ซ่อนแบนเนอร์เว็บพนัน และบล็อกป๊อปอัปบนเว็บสตรีมมิ่ง
 
+## เริ่มใช้งานแบบเร็ว (Quick Use)
+
+[![Install Userscript](https://img.shields.io/badge/Install-Userscript_1--Click-brightgreen)](https://raw.githubusercontent.com/engasnm111/universal-bypass/main/userscript/video-ad-skipper.user.js)
+[![Download Extension ZIP](https://img.shields.io/badge/Download-Extension_ZIP-blue)](https://github.com/engasnm111/universal-bypass/releases/latest)
+
+### วิธีที่ 1: ติดตั้ง 2 คลิกผ่าน Tampermonkey (เร็วสุด อัปเดตอัตโนมัติ)
+
+1. ติดตั้ง Tampermonkey บน [Chrome / Brave / Opera](https://chromewebstore.google.com/detail/tampermonkey/dhdgffkkebhmkfjojejmpbldmpobfkfo) หรือ [Microsoft Edge](https://microsoftedge.microsoft.com/addons/detail/tampermonkey/iikmkjmpaadaobahmlepeloendndfphd)
+2. กดลิงก์ [ติดตั้ง video-ad-skipper.user.js](https://raw.githubusercontent.com/engasnm111/universal-bypass/main/userscript/video-ad-skipper.user.js)
+3. กดปุ่ม **Install** ในแท็บ Tampermonkey เสร็จแล้ว
+
+> สำหรับ Tampermonkey 5.3+ หากสคริปต์ไม่ทำงาน ให้เปิด **Developer mode** (`chrome://extensions` หรือ `edge://extensions`) และเปิด **Allow User Scripts** ในหน้ารายละเอียดของส่วนขยาย Tampermonkey
+
+<details>
+<summary>ติดตั้งแบบคัดลอกโค้ดวางเอง</summary>
+
+1. เปิด Dashboard ของ Tampermonkey แล้วกดสร้างสคริปต์ใหม่ (`+`)
+2. ลบโค้ดตัวอย่างทั้งหมด แล้ววางเนื้อหาจาก [`userscript/video-ad-skipper.user.js`](userscript/video-ad-skipper.user.js)
+3. ตรวจว่าบรรทัดสุดท้ายคือ `})();` แล้วบันทึก
+
+</details>
+
+### วิธีที่ 2: ติดตั้งเป็นส่วนขยายเบราว์เซอร์ (ไม่ต้องใช้ Tampermonkey รองรับ iframe ครบที่สุด)
+
+1. เปิดหน้า [Release ล่าสุด](https://github.com/engasnm111/universal-bypass/releases/latest) แล้วกดดาวน์โหลด `universal-bypass-extension-vX.Y.Z.zip`
+2. คลิกขวาที่ไฟล์ ZIP แล้วกด **Extract All** แตกไฟล์ไว้ในโฟลเดอร์ถาวร
+3. เปิด `chrome://extensions` (Chrome/Brave) หรือ `edge://extensions` (Edge) แล้วเปิดสวิตช์ **Developer mode**
+4. กด **Load unpacked** แล้วเลือกโฟลเดอร์ที่แตกออกมาซึ่งมีไฟล์ `manifest.json` อยู่ด้านใน (ไม่ใช่เลือกไฟล์ `.zip`) เสร็จแล้ว
+
+### วิธีที่ 3: Android (เบราว์เซอร์ Chromium 111+ ที่รองรับส่วนขยาย)
+
+1. ใช้เบราว์เซอร์มือถือที่รองรับส่วนขยายหรือ Tampermonkey (Chrome และ Edge รุ่นปกติบน Android ไม่รองรับ)
+2. แตกไฟล์ `.zip` จาก Release แล้วกด **Load unpacked** ใน `chrome://extensions` โดยเปิด **Developer mode** หรือเปิด **Allow User Scripts** ใน Tampermonkey 5.3+ แล้วกดลิงก์ติดตั้ง userscript ด้านบน
+3. userscript แทน `match_about_blank` สำหรับ `about:blank` iframe ไม่ได้ และบางเบราว์เซอร์บนมือถืออาจล้าง unpacked extension เมื่อปิดแอป
+
+**วิธีใช้งาน:** ไม่ต้องตั้งค่าอะไรเพิ่ม แค่เปิดหรือรีเฟรชหน้าเว็บดูวิดีโอ ระบบทำงานอัตโนมัติทันที
+
 ## คุณสมบัติหลัก
 
 - ข้ามโฆษณาวิดีโอ pre-roll ทันทีด้วยการลบ ad schedule จำลองคำตอบ VAST/VMAP ปลดล็อกปุ่มนับถอยหลังที่ถูก `disabled` และเร่งคลิปโฆษณาสั้นที่ 16x
@@ -32,34 +69,6 @@
 | แถบแบนเนอร์ลอย กล่องโปรโมชัน และกรอบโฆษณาคงที่ | แถบซ้าย-ขวา-ล่าง ตารางแบนเนอร์บน-ล่าง กล่องโปรโมชันใต้ตัวเล่น และแบนเนอร์เว็บพนัน | ซ่อนด้วย CSS และยุบกรอบ wrapper เฉพาะกรณีที่ทุกลิงก์ภายในเป็นโฆษณาและไม่มีข้อความปกติอยู่ด้านนอก |
 | ระบบบังคับปิด AdBlock / Anti-DevTools | โมดัลเบลอหน้าจอของ `mdpDeBlocker` การยิง probe `adsbygoogle.js` และการตรวจจับ `devtoolsDetector` | ล็อก `mdpDeBlockerDestroyer` เป็น `true` สร้าง `#mdp-deblocker-ads` จำลอง `devtoolsDetector` ตอบ probe หลอก และล้างโมดัลเบลอ |
 | ตัวเล่น HLS โดยตรงที่ไม่มีโฆษณา | โหลดสตรีมหลักผ่าน facade หรือ iframe ซ้อนพร้อมปุ่มกรอและข้ามอินโทร | ไม่ซ่อน container ของ facade และไม่คลิกปุ่มควบคุมการเล่นหรือ skip link |
-
-## การติดตั้ง
-
-### ส่วนขยายเบราว์เซอร์ (Chrome, Edge, Brave, Opera)
-
-1. ดาวน์โหลดไฟล์ `universal-bypass-extension-vX.Y.Z.zip` จากหน้า [Release ล่าสุด](https://github.com/engasnm111/universal-bypass/releases/latest) แล้วแตกไฟล์ไว้ในโฟลเดอร์ที่ต้องการ
-   - หาก clone repository มาแล้ว สามารถเลือกโฟลเดอร์ `extension` ได้โดยตรง
-2. เปิด `chrome://extensions` (หรือ `edge://extensions`)
-3. เปิด **Developer mode (โหมดนักพัฒนา)**
-4. กด **Load unpacked (โหลดส่วนขยายที่แตกไฟล์แล้ว)** แล้วเลือกโฟลเดอร์ที่มีไฟล์ `manifest.json` อยู่ด้านใน
-   - ต้องเลือกโฟลเดอร์ที่แตกไฟล์แล้ว ไม่ใช่เลือกไฟล์ `.zip` โดยตรง
-
-### Tampermonkey / Violentmonkey Userscript
-
-- ลิงก์ติดตั้งตรง: [video-ad-skipper.user.js](https://raw.githubusercontent.com/engasnm111/universal-bypass/main/userscript/video-ad-skipper.user.js)
-- การติดตั้งแบบวางโค้ดเอง:
-  1. เปิด Dashboard ของ Tampermonkey แล้วกดสร้างสคริปต์ใหม่ (`+`)
-  2. ลบโค้ดตัวอย่างทั้งหมด แล้ววางเนื้อหาจาก [`userscript/video-ad-skipper.user.js`](userscript/video-ad-skipper.user.js)
-  3. ตรวจว่าบรรทัดสุดท้ายคือ `})();` แล้วบันทึก
-
-สคริปต์กำหนด `@updateURL` และ `@downloadURL` ชี้ไปยัง branch `main` ทำให้ Tampermonkey ตรวจอัปเดตอัตโนมัติได้
-
-### Android
-
-Chrome และ Edge รุ่นปกติบน Android ไม่รองรับการโหลด unpacked extension ให้ใช้เบราว์เซอร์ฐาน Chromium ที่รองรับส่วนขยายหรือ userscript (ต้องเป็น Chromium 111 ขึ้นไปเพราะใช้ `world: "MAIN"`)
-
-- **ติดตั้งเป็นส่วนขยาย:** ดาวน์โหลดและแตกไฟล์ `.zip` จาก Release เปิด `chrome://extensions` เปิด **Developer mode** กด **Load unpacked** แล้วเลือกโฟลเดอร์ที่มี `manifest.json` การเลือกไฟล์ `.zip` โดยตรงจะไม่ทำงาน และบางเบราว์เซอร์บนมือถืออาจล้างส่วนขยายชั่วคราวเมื่อปิดแอป
-- **ติดตั้งผ่าน Tampermonkey (5.3+):** เปิด **Developer mode** ในหน้าจัดการส่วนขยายของเบราว์เซอร์ เปิด **Allow User Scripts** ในตั้งค่า Tampermonkey แล้วติดตั้งจากลิงก์ raw หรือวางโค้ดทั้งหมดเอง ทั้งนี้ userscript แทน `match_about_blank` ของส่วนขยายไม่ได้ จึงแนะนำให้ใช้ส่วนขยายหากตัวเล่นอยู่ใน `about:blank` iframe
 
 ## การพัฒนาและทดสอบ
 
