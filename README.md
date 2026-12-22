@@ -1,14 +1,16 @@
-# Universal Video Ad Skipper & Cleaner
+<div align="center">
+  <img src="assets/logo.png" alt="Universal Video Ad Skipper &amp; Cleaner Logo" width="128" height="128" />
+  <h1>Universal Video Ad Skipper &amp; Cleaner</h1>
+  <p><strong>English</strong> | <a href="README.th.md">ภาษาไทย</a></p>
+  <p>
+    <a href="https://github.com/engasnm111/universal-bypass/actions/workflows/ci.yml"><img src="https://github.com/engasnm111/universal-bypass/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
+    <a href="https://github.com/engasnm111/universal-bypass/releases/latest"><img src="https://img.shields.io/github/v/release/engasnm111/universal-bypass" alt="Latest Release" /></a>
+    <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT" /></a>
+  </p>
+  <p>Browser extension (Manifest V3) and Tampermonkey userscript that skips pre-roll video ads, bypasses anti-adblock walls, intercepts ad-slot fragments and VAST requests, hides gambling banners, and blocks popups on streaming sites.</p>
+</div>
 
-**English** | [ภาษาไทย](README.th.md)
-
-[![CI](https://github.com/engasnm111/universal-bypass/actions/workflows/ci.yml/badge.svg)](https://github.com/engasnm111/universal-bypass/actions/workflows/ci.yml)
-[![Latest Release](https://img.shields.io/github/v/release/engasnm111/universal-bypass)](https://github.com/engasnm111/universal-bypass/releases/latest)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-
-Browser extension (Manifest V3) and Tampermonkey userscript that skips pre-roll video ads, bypasses anti-adblock walls, intercepts ad-slot fragments and VAST requests, hides gambling banners, and blocks popups on streaming sites.
-
-## Quick start
+## Quick use
 
 [![Install Userscript](https://img.shields.io/badge/Install-Userscript_1--Click-brightgreen)](https://raw.githubusercontent.com/engasnm111/universal-bypass/main/userscript/video-ad-skipper.user.js)
 [![Download Extension ZIP](https://img.shields.io/badge/Download-Extension_ZIP-blue)](https://github.com/engasnm111/universal-bypass/releases/latest)
@@ -91,6 +93,8 @@ universal-bypass/
 ├── .github/workflows/
 │   ├── ci.yml                       # Sync check, tests, and zip verification
 │   └── release.yml                  # Automated GitHub Release publishing on v*.*.* tags
+├── assets/
+│   └── logo.png                     # README and project logo (512x512 RGBA)
 ├── extension/                       # Manifest V3 browser extension
 │   ├── manifest.json                # Extension manifest (all_frames, MAIN world)
 │   ├── content.js                   # Core bypass, interception, and cleanup logic

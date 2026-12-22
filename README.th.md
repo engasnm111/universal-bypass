@@ -1,14 +1,16 @@
-# Universal Video Ad Skipper & Cleaner
+<div align="center">
+  <img src="assets/logo.png" alt="Universal Video Ad Skipper &amp; Cleaner Logo" width="128" height="128" />
+  <h1>Universal Video Ad Skipper &amp; Cleaner</h1>
+  <p><a href="README.md">English</a> | <strong>ภาษาไทย</strong></p>
+  <p>
+    <a href="https://github.com/engasnm111/universal-bypass/actions/workflows/ci.yml"><img src="https://github.com/engasnm111/universal-bypass/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
+    <a href="https://github.com/engasnm111/universal-bypass/releases/latest"><img src="https://img.shields.io/github/v/release/engasnm111/universal-bypass" alt="Latest Release" /></a>
+    <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT" /></a>
+  </p>
+  <p>ส่วนขยายเบราว์เซอร์ (Manifest V3) และสคริปต์ Tampermonkey สำหรับข้ามโฆษณาวิดีโอ pre-roll บายพาสหน้าต่างบังคับปิดตัวบล็อกโฆษณา ดักคำขอโฆษณา HTML/VAST ซ่อนแบนเนอร์เว็บพนัน และบล็อกป๊อปอัปบนเว็บสตรีมมิ่ง</p>
+</div>
 
-[English](README.md) | **ภาษาไทย**
-
-[![CI](https://github.com/engasnm111/universal-bypass/actions/workflows/ci.yml/badge.svg)](https://github.com/engasnm111/universal-bypass/actions/workflows/ci.yml)
-[![Latest Release](https://img.shields.io/github/v/release/engasnm111/universal-bypass)](https://github.com/engasnm111/universal-bypass/releases/latest)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-
-ส่วนขยายเบราว์เซอร์ (Manifest V3) และสคริปต์ Tampermonkey สำหรับข้ามโฆษณาวิดีโอ pre-roll บายพาสหน้าต่างบังคับปิดตัวบล็อกโฆษณา ดักคำขอโฆษณา HTML/VAST ซ่อนแบนเนอร์เว็บพนัน และบล็อกป๊อปอัปบนเว็บสตรีมมิ่ง
-
-## เริ่มใช้งานแบบเร็ว (Quick Use)
+## Quick Use — เริ่มใช้งานแบบเร็ว
 
 [![Install Userscript](https://img.shields.io/badge/Install-Userscript_1--Click-brightgreen)](https://raw.githubusercontent.com/engasnm111/universal-bypass/main/userscript/video-ad-skipper.user.js)
 [![Download Extension ZIP](https://img.shields.io/badge/Download-Extension_ZIP-blue)](https://github.com/engasnm111/universal-bypass/releases/latest)
@@ -91,6 +93,8 @@ universal-bypass/
 ├── .github/workflows/
 │   ├── ci.yml                       # ตรวจสอบ sync ทดสอบ และตรวจความสมบูรณ์ของไฟล์ zip
 │   └── release.yml                  # สร้าง GitHub Release อัตโนมัติเมื่อ push tag v*.*.*
+├── assets/
+│   └── logo.png                     # โลโก้โปรเจกต์และ README (512x512 RGBA)
 ├── extension/                       # ส่วนขยายเบราว์เซอร์ Manifest V3
 │   ├── manifest.json                # ไฟล์ตั้งค่าส่วนขยาย (all_frames, MAIN world)
 │   ├── content.js                   # สคริปต์หลักสำหรับข้ามโฆษณา ดักคำขอ และล้างหน้าเว็บ
