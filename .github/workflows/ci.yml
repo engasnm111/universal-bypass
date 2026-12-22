@@ -24,6 +24,9 @@ jobs:
       - name: Check userscript sync
         run: npm run check:sync
 
+      - name: Check release notes entry
+        run: npm run check:release-notes
+
       - name: Run unit and DOM tests
         run: npm test
 
