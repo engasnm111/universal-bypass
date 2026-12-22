@@ -12,8 +12,11 @@
 
 ## Quick Use — เริ่มใช้งานแบบเร็ว
 
+[![Open Install Wizard](https://img.shields.io/badge/Open-Install_Wizard-0369A1)](https://engasnm111.github.io/universal-bypass/)
 [![Install Userscript](https://img.shields.io/badge/Install-Userscript_1--Click-brightgreen)](https://github.com/engasnm111/universal-bypass/releases/latest/download/video-ad-skipper.user.js)
 [![Download Extension ZIP](https://img.shields.io/badge/Download-Extension_ZIP-blue)](https://github.com/engasnm111/universal-bypass/releases/latest)
+
+**หน้าเว็บตัวช่วยติดตั้งแบบกดตามทีละคลิก:** [engasnm111.github.io/universal-bypass](https://engasnm111.github.io/universal-bypass/) (ตรวจจับเบราว์เซอร์ให้อัตโนมัติ)
 
 ### วิธีที่ 1: ติดตั้ง 2 คลิกผ่าน Tampermonkey (เร็วสุด อัปเดตอัตโนมัติตาม GitHub Release ล่าสุด)
 
@@ -91,22 +94,32 @@ GitHub Actions จะรัน `check:sync`, `test`, `package` และ `unzip 
 ```text
 universal-bypass/
 ├── .github/workflows/
-│   ├── ci.yml                       # ตรวจสอบ sync ทดสอบ และตรวจความสมบูรณ์ของไฟล์ zip
+│   ├── ci.yml                       # ตรวจสอบ sync, release notes, ทดสอบ และตรวจความสมบูรณ์ของไฟล์ zip
+│   ├── pages.yml                    # Deploy หน้าเว็บตัวช่วยติดตั้งขึ้น GitHub Pages
 │   └── release.yml                  # สร้าง GitHub Release อัตโนมัติเมื่อ push tag v*.*.*
 ├── assets/
 │   └── logo.png                     # โลโก้โปรเจกต์และ README (512x512 RGBA)
+├── site/                            # หน้าเว็บตัวช่วยติดตั้งแบบ Wizard บน GitHub Pages (TH/EN)
+│   ├── index.html
+│   ├── styles.css
+│   ├── app.js
+│   ├── logo.png
+│   └── favicon.png
 ├── extension/                       # ส่วนขยายเบราว์เซอร์ Manifest V3
 │   ├── manifest.json                # ไฟล์ตั้งค่าส่วนขยาย (all_frames, MAIN world)
 │   ├── content.js                   # สคริปต์หลักสำหรับข้ามโฆษณา ดักคำขอ และล้างหน้าเว็บ
 │   ├── styles.css                   # กฎ CSS สำหรับซ่อนเลเยอร์และแบนเนอร์โฆษณา
 │   └── icons/                       # ไอคอนส่วนขยาย (16, 48, 128)
 ├── scripts/
+│   ├── release-notes.mjs            # สร้างรายละเอียด GitHub Release ตามมาตรฐาน
 │   ├── sync-userscript.mjs          # สร้าง userscript จากโค้ดใน extension/
 │   └── package-extension.mjs        # บรรจุไฟล์ zip และสร้าง SHA256SUMS.txt
 ├── tests/
-│   └── engine.test.mjs              # ชุดทดสอบ unit, network mock, DOM และ packaging
+│   └── engine.test.mjs              # ชุดทดสอบ unit, network mock, DOM, site และ release notes
 ├── userscript/
 │   └── video-ad-skipper.user.js     # ไฟล์ userscript ที่สร้างอัตโนมัติ
+├── AGENTS.md                        # กฎ release และการปกปิดชื่อเว็บใน repository
+├── RELEASE_NOTES.md                 # บันทึก Highlights ของแต่ละเวอร์ชัน
 ├── package.json                     # สคริปต์ npm แบบไร้ dependency
 ├── LICENSE                          # สัญญาอนุญาต MIT
 ├── README.md                        # เอกสารภาษาอังกฤษ (ค่าเริ่มต้น)
