@@ -351,7 +351,7 @@
   const savedTheme = (() => {
     try { return localStorage.getItem('ub_theme'); } catch (e) { return null; }
   })();
-  const initialTheme = (savedTheme === 'dark' || savedTheme === 'light') ? savedTheme : 'light';
+  const initialTheme = (savedTheme === 'dark' || savedTheme === 'light') ? savedTheme : 'dark';
 
   const state = {
     lang: initialLang,

@@ -866,7 +866,7 @@ test('interactive install wizard site assets and semantic structure', () => {
   const html = fs.readFileSync(path.join(siteDir, 'index.html'), 'utf8');
   const js = fs.readFileSync(path.join(siteDir, 'app.js'), 'utf8');
 
-  assert.match(html, /<html lang="th"/);
+  assert.match(html, /<html lang="th" data-theme="dark">/);
   assert.match(html, /<title>[^<]+<\/title>/);
   assert.match(html, /<header\b/);
   assert.match(html, /<nav\b/);
