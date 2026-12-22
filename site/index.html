@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="th" data-theme="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Universal Video Ad Skipper &amp; Cleaner - ตัวช่วยติดตั้งแบบทีละขั้น</title>
+  <meta name="description" content="ติดตั้งตัวช่วยข้ามโฆษณาในตัวเล่นวิดีโอ ซ่อนแบนเนอร์เว็บพนัน และบล็อกป๊อปอัป ฟรี โอเพนซอร์ส 100% พร้อมตัวช่วยติดตั้งแบบคลิกทีละขั้นสำหรับ Chrome, Edge, Brave, Opera และ Android" />
+  <meta property="og:title" content="Universal Video Ad Skipper &amp; Cleaner" />
+  <meta property="og:description" content="ตัวช่วยข้ามโฆษณาในตัวเล่นวิดีโอ ซ่อนแบนเนอร์เว็บพนัน และกันป๊อปอัป โอเพนซอร์สฟรี พร้อมวิธีติดตั้งแบบกดตามทีละขั้น" />
+  <meta property="og:image" content="https://engasnm111.github.io/universal-bypass/logo.png" />
+  <meta property="og:type" content="website" />
+  <link rel="icon" type="image/png" href="favicon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&family=Google+Sans:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap" />
+  <script>(function(){try{var t=localStorage.getItem('ub_theme');if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
+  <link rel="stylesheet" href="styles.css" />
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a href="#wizard" class="skip-link" id="skip-link">ข้ามไปยังขั้นตอนติดตั้ง</a>
+
+  <header class="site-header">
+    <a href="#top" class="header-pill brand-pill" aria-label="Universal Video Ad Skipper &amp; Cleaner">
+      <img src="logo.png" width="30" height="30" fetchpriority="high" alt="" />
+      <span class="brand-name">universal-bypass</span>
+    </a>
+
+    <nav class="header-pill nav-pill" aria-label="ตัวควบคุมหลัก" id="primary-nav">
+      <button type="button" class="pill-control" id="lang-toggle" aria-label="Switch language to English">
+        <span id="lang-label">TH / EN</span>
+      </button>
+      <button type="button" class="pill-control" id="theme-toggle" aria-pressed="false" aria-label="เปลี่ยนเป็นโหมดมืด">
+        <span id="theme-label">มืด</span>
+      </button>
+      <a class="pill-control pill-link" href="https://github.com/engasnm111/universal-bypass" target="_blank" rel="noopener noreferrer">
+        <span>GitHub</span>
+      </a>
+    </nav>
+  </header>
+
+  <main id="main-content">
+    <section id="top" class="hero-track" aria-labelledby="hero-heading">
+      <div class="hero-stage">
+        <div class="orbit-stage" id="orbit-stage" aria-hidden="true">
+          <div class="orbit-card orbit-left-1" style="--tx: -120px; --ty: -90px; --rot: -5.2deg; --start-rot: -26deg; --delay: 0.02s; --sx: -46vw; --sy: -24vh; --rz: -14deg;">
+            <div class="card-kicker">Pre-Roll</div>
+            <div class="mini-player">
+              <div class="mini-player-bar">
+                <span class="mini-progress-ad"></span>
+                <span class="mini-progress-main"></span>
+              </div>
+              <div class="mini-player-row">
+                <span class="mini-chip">AD</span>
+                <span class="mini-state">SKIPPED 0s</span>
+              </div>
+            </div>
+            <div class="card-title" data-i18n="card1Title">ข้ามโฆษณาก่อนเล่นใน 0 วิ</div>
+          </div>
+
+          <div class="orbit-card orbit-left-2" style="--tx: -150px; --ty: 0px; --rot: 3.4deg; --start-rot: 22deg; --delay: 0.06s; --sx: -50vw; --sy: -4vh; --rz: 12deg;">
+            <div class="card-kicker">VAST / VMAP</div>
+            <div class="mini-code">&lt;VAST /&gt; 200 OK</div>
+            <div class="card-title" data-i18n="card2Title">ตัดคำขอโฆษณาระดับโปรโตคอล</div>
+          </div>
+
+          <div class="orbit-card orbit-left-3" style="--tx: -120px; --ty: 90px; --rot: -3.6deg; --start-rot: -18deg; --delay: 0.1s; --sx: -44vw; --sy: 20vh; --rz: -10deg;">
+            <div class="card-kicker">Anti-Adblock</div>
+            <div class="mini-status">DeBlocker Bypass</div>
+            <div class="card-title" data-i18n="card3Title">ล้างหน้าจอเบลอบังคับปิด</div>
+          </div>
+
+          <div class="orbit-card orbit-left-4" style="--tx: -80px; --ty: 140px; --rot: 4.1deg; --start-rot: 28deg; --delay: 0.14s; --sx: -36vw; --sy: 32vh; --rz: 16deg;">
+            <div class="card-kicker">Open Source</div>
+            <div class="mini-meta-row">
+              <span>MIT</span>
+              <span id="orbit-version">v1.7.2</span>
+              <span>17/17</span>
+            </div>
+            <div class="card-title" data-i18n="card4Title">โค้ดเปิด ตรวจสอบได้ทุกบรรทัด</div>
+          </div>
+
+          <div class="orbit-card orbit-right-1" style="--tx: 120px; --ty: -90px; --rot: 4.6deg; --start-rot: 24deg; --delay: 0.04s; --sx: 46vw; --sy: -24vh; --rz: 14deg;">
+            <div class="card-kicker">Clean Player</div>
+            <div class="mini-frame">
+              <span class="mini-rail"></span>
+              <span class="mini-screen"></span>
+              <span class="mini-rail"></span>
+            </div>
+            <div class="card-title" data-i18n="card5Title">ซ่อนแบนเนอร์เว็บพนันรอบจอ</div>
+          </div>
+
+          <div class="orbit-card orbit-right-2" style="--tx: 150px; --ty: 0px; --rot: -4.2deg; --start-rot: -20deg; --delay: 0.08s; --sx: 50vw; --sy: -4vh; --rz: -12deg;">
+            <div class="card-kicker">Popup Shield</div>
+            <div class="mini-code">window.open() Blocked</div>
+            <div class="card-title" data-i18n="card6Title">กันแท็บเด้งตาม hostname</div>
+          </div>
+
+          <div class="orbit-card orbit-right-3" style="--tx: 120px; --ty: 90px; --rot: 3.1deg; --start-rot: 18deg; --delay: 0.12s; --sx: 44vw; --sy: 20vh; --rz: 10deg;">
+            <div class="card-kicker">Nested iFrame</div>
+            <div class="mini-status">all_frames + MAIN</div>
+            <div class="card-title" data-i18n="card7Title">ทำงานทะลุ iframe ซ้อนทุกชั้น</div>
+          </div>
+
+          <div class="orbit-card orbit-right-4" style="--tx: 80px; --ty: 140px; --rot: -4.8deg; --start-rot: -26deg; --delay: 0.16s; --sx: 36vw; --sy: 32vh; --rz: -16deg;">
+            <div class="card-kicker">Multi-Browser</div>
+            <div class="mini-meta-row">
+              <span>Chrome</span>
+              <span>Edge</span>
+              <span>Android</span>
+            </div>
+            <div class="card-title" data-i18n="card8Title">รองรับทั้งคอมและมือถือ</div>
+          </div>
+        </div>
+
+        <div class="hero-center" id="hero-center">
+          <div class="hero-emblem" id="hero-emblem">
+            <img src="logo.png" width="76" height="76" fetchpriority="high" alt="Universal Video Ad Skipper &amp; Cleaner logo" />
+            <span class="emblem-sheen" aria-hidden="true"></span>
+          </div>
+
+          <h1 id="hero-heading" class="hero-title">
+            <span class="hero-line-1" id="hero-line-1">ดูหนัง อนิเมะ แบบ</span>
+            <span class="morph-slot">
+              <canvas id="morph-canvas" width="640" height="120" aria-hidden="true"></canvas>
+              <span id="morph-static" class="morph-static">ไร้โฆษณา</span>
+              <span id="morph-sr" class="sr-only">ไร้โฆษณา</span>
+            </span>
+          </h1>
+
+          <p class="hero-subtitle" id="hero-subtitle">ทำงานคู่กับ uBlock หรือใช้เดี่ยวได้ ข้ามโฆษณาในตัวเล่นวิดีโอ ซ่อนแบนเนอร์เว็บพนัน และกันป๊อปอัป ฟรี โอเพนซอร์ส 100%</p>
+
+          <div class="hero-actions">
+            <a href="#wizard" class="cta-comet">
+              <span class="cta-comet-ring" aria-hidden="true">
+                <span class="cta-comet-glow"></span>
+                <span class="cta-comet-core"></span>
+              </span>
+              <span class="cta-comet-face" id="cta-primary">เริ่มติดตั้งเลย</span>
+            </a>
+            <a href="https://github.com/engasnm111/universal-bypass" target="_blank" rel="noopener noreferrer" class="cta-outline" id="cta-secondary">ดูโค้ดบน GitHub</a>
+          </div>
+
+          <div class="mobile-orbit-deck" aria-hidden="true">
+            <div class="mobile-mini-card">
+              <strong>Pre-Roll 0s</strong>
+              <span data-i18n="card1Title">ข้ามโฆษณาก่อนเล่นใน 0 วิ</span>
+            </div>
+            <div class="mobile-mini-card">
+              <strong>Clean Player</strong>
+              <span data-i18n="card5Title">ซ่อนแบนเนอร์เว็บพนันรอบจอ</span>
+            </div>
+            <div class="mobile-mini-card">
+              <strong>Popup Shield</strong>
+              <span data-i18n="card6Title">กันแท็บเด้งตาม hostname</span>
+            </div>
+            <div class="mobile-mini-card">
+              <strong>Open Source</strong>
+              <span data-i18n="card4Title">โค้ดเปิด ตรวจสอบได้ทุกบรรทัด</span>
+            </div>
+          </div>
+        </div>
+
+        <a href="#wizard" class="scroll-cue" id="scroll-cue">
+          <span id="scroll-cue-label">เลื่อนลงเพื่อติดตั้ง</span>
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M3.5 6L8 10.5L12.5 6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </a>
+      </div>
+    </section>
+
+    <section id="wizard" class="wizard-section" aria-labelledby="wizard-heading">
+      <div class="container">
+        <div class="wizard-header">
+          <h2 id="wizard-heading">ตัวช่วยติดตั้งแบบกดตามทีละขั้น</h2>
+          <p id="wizard-sub">เลือกอุปกรณ์และวิธีที่ต้องการ แล้วทำตามขั้นตอนทีละคลิกจนเสร็จ</p>
+          <p class="release-status" id="release-status" aria-live="polite">กำลังตรวจเวอร์ชันล่าสุดจาก GitHub...</p>
+        </div>
+
+        <div class="selector-block">
+          <p class="selector-label" id="platform-label">1. เลือกอุปกรณ์หรือเบราว์เซอร์ของคุณ</p>
+          <div class="platform-group" role="group" aria-labelledby="platform-label">
+            <button type="button" class="choice-btn" data-platform="chrome" aria-pressed="true">
+              <span class="choice-title">Chrome / Brave / Opera</span>
+              <span class="choice-note" data-i18n="platformDesktopNote">คอมพิวเตอร์ (Windows / macOS / Linux)</span>
+            </button>
+            <button type="button" class="choice-btn" data-platform="edge" aria-pressed="false">
+              <span class="choice-title">Microsoft Edge</span>
+              <span class="choice-note" data-i18n="platformEdgeNote">คอมพิวเตอร์ (Chromium)</span>
+            </button>
+            <button type="button" class="choice-btn" data-platform="android" aria-pressed="false">
+              <span class="choice-title">Android</span>
+              <span class="choice-note" data-i18n="platformAndroidNote">Titanium Browser / Vivaldi / Quetta</span>
+            </button>
+          </div>
+          <p class="detect-note" id="detect-note" aria-live="polite"></p>
+        </div>
+
+        <div class="selector-block">
+          <p class="selector-label" id="method-label">2. เลือกวิธีติดตั้ง</p>
+          <div class="method-tabs" role="tablist" aria-labelledby="method-label">
+            <button type="button" class="method-tab" role="tab" id="tab-userscript" data-method="userscript" aria-selected="true" aria-controls="step-panel">
+              <span class="tab-title" id="tab-userscript-title">วิธีที่ 1: Tampermonkey</span>
+              <span class="tab-desc" id="tab-userscript-desc">2 คลิก เร็วสุด อัปเดตอัตโนมัติตาม Release ใหม่</span>
+            </button>
+            <button type="button" class="method-tab" role="tab" id="tab-extension" data-method="extension" aria-selected="false" aria-controls="step-panel" tabindex="-1">
+              <span class="tab-title" id="tab-extension-title">วิธีที่ 2: Extension ZIP</span>
+              <span class="tab-desc" id="tab-extension-desc">ไม่ต้องลง Tampermonkey รองรับ iframe ครบที่สุด</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="wizard-card">
+          <div class="progress-head">
+            <span class="progress-text" id="progress-text">ขั้นที่ 1 จาก 3</span>
+            <div class="step-pills" id="step-nav" aria-label="ขั้นตอนการติดตั้ง"></div>
+          </div>
+          <div class="progress-track" role="progressbar" id="progress-bar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="33">
+            <div class="progress-fill" id="progress-fill"></div>
+          </div>
+
+          <div id="step-panel" class="step-panel" role="tabpanel" aria-labelledby="tab-userscript" tabindex="0"></div>
+
+          <div class="wizard-footer">
+            <button type="button" class="btn-secondary" id="prev-step" disabled>ย้อนกลับ</button>
+            <button type="button" class="btn-primary" id="next-step">ขั้นถัดไป</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="about" class="about-band" aria-labelledby="about-heading">
+      <div class="container about-grid">
+        <div class="about-main">
+          <h2 id="about-heading">ต่างจากตัวบล็อกโฆษณาทั่วไปอย่างไร</h2>
+          <p id="about-lead">uBlock Origin และ AdBlocker ทั่วไปบล็อกป้ายโฆษณาบนหน้าเว็บได้ดี แต่เว็บดูหนังและอนิเมะจำนวนมากฝังคลิปโฆษณาไว้ในตัวเล่นวิดีโอหรือซ้อนใน iframe ตัวช่วยนี้ทำงานเสริมเพื่อให้ข้ามได้ทันทีตั้งแต่ต้นทาง</p>
+          <ul class="feature-list" id="feature-list"></ul>
+        </div>
+
+        <aside class="oss-panel" aria-labelledby="oss-heading">
+          <h3 id="oss-heading">โอเพนซอร์สและความเป็นส่วนตัว</h3>
+          <ul class="oss-facts" id="oss-facts"></ul>
+          <div class="oss-links">
+            <a class="oss-link" href="https://github.com/engasnm111/universal-bypass" target="_blank" rel="noopener noreferrer" id="link-repo">หน้าหลักโปรเจกต์บน GitHub</a>
+            <a class="oss-link" href="https://github.com/engasnm111/universal-bypass/blob/main/extension/content.js" target="_blank" rel="noopener noreferrer" id="link-source">อ่านโค้ดหลัก (content.js)</a>
+            <a class="oss-link" href="https://github.com/engasnm111/universal-bypass/releases/latest" target="_blank" rel="noopener noreferrer" id="link-releases">หน้า Release และ SHA256SUMS.txt</a>
+            <a class="oss-link" href="https://github.com/engasnm111/universal-bypass/issues" target="_blank" rel="noopener noreferrer" id="link-issues">แจ้งเว็บที่มีปัญหา / เปิด Issue</a>
+          </div>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p id="footer-copy">Universal Video Ad Skipper &amp; Cleaner (MIT License)</p>
+      <div class="footer-links">
+        <a href="https://github.com/engasnm111/universal-bypass/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT License</a>
+        <a href="https://github.com/engasnm111/universal-bypass/releases/latest" target="_blank" rel="noopener noreferrer">Releases</a>
+        <a href="https://github.com/engasnm111/universal-bypass/blob/main/README.th.md" target="_blank" rel="noopener noreferrer" id="footer-readme">README</a>
+        <a href="https://github.com/engasnm111/universal-bypass" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

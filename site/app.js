@@ -1,0 +1,1012 @@
+(function () {
+  'use strict';
+
+  const REPO_URL = 'https://github.com/engasnm111/universal-bypass';
+  const RELEASES_LATEST_URL = `${REPO_URL}/releases/latest`;
+  const RELEASE_USERSCRIPT_URL = `${RELEASES_LATEST_URL}/download/video-ad-skipper.user.js`;
+  const RELEASE_API_URL = 'https://api.github.com/repos/engasnm111/universal-bypass/releases/latest';
+  const TAMPERMONKEY_CHROME_URL = 'https://chromewebstore.google.com/detail/tampermonkey/dhdgffkkebhmkfjojejmpbldmpobfkfo';
+  const TAMPERMONKEY_EDGE_URL = 'https://microsoftedge.microsoft.com/addons/detail/tampermonkey/iikmkjmpaadaobahmlepeloendndfphd';
+  const FALLBACK_VERSION = 'v1.7.2';
+
+  const I18N = {
+    th: {
+      htmlLang: 'th',
+      title: 'Universal Video Ad Skipper & Cleaner - ตัวช่วยติดตั้งแบบทีละขั้น',
+      skipLink: 'ข้ามไปยังขั้นตอนติดตั้ง',
+      navAria: 'ตัวควบคุมหลัก',
+      langToggleAria: 'Switch language to English',
+      themeToDark: 'มืด',
+      themeToLight: 'สว่าง',
+      themeToDarkAria: 'เปลี่ยนเป็นโหมดมืด',
+      themeToLightAria: 'เปลี่ยนเป็นโหมดสว่าง',
+      heroLine1: 'ดูหนัง อนิเมะ แบบ',
+      morphWords: ['ไร้โฆษณา', 'ข้ามใน 0 วิ', 'ไม่มีป๊อปอัป', 'ฟรี โอเพนซอร์ส'],
+      heroSubtitle: 'ทำงานคู่กับ uBlock หรือใช้เดี่ยวได้ ข้ามโฆษณาในตัวเล่นวิดีโอ ซ่อนแบนเนอร์เว็บพนัน และกันป๊อปอัป ฟรี โอเพนซอร์ส 100%',
+      ctaPrimary: 'เริ่มติดตั้งเลย',
+      ctaSecondary: 'ดูโค้ดบน GitHub',
+      scrollCue: 'เลื่อนลงเพื่อติดตั้ง',
+      card1Title: 'ข้ามโฆษณาก่อนเล่นใน 0 วิ',
+      card2Title: 'ตัดคำขอโฆษณาระดับโปรโตคอล',
+      card3Title: 'ล้างหน้าจอเบลอบังคับปิด',
+      card4Title: 'โค้ดเปิด ตรวจสอบได้ทุกบรรทัด',
+      card5Title: 'ซ่อนแบนเนอร์เว็บพนันรอบจอ',
+      card6Title: 'กันแท็บเด้งตาม hostname',
+      card7Title: 'ทำงานทะลุ iframe ซ้อนทุกชั้น',
+      card8Title: 'รองรับทั้งคอมและมือถือ',
+      wizardHeading: 'ตัวช่วยติดตั้งแบบกดตามทีละขั้น',
+      wizardSub: 'เลือกอุปกรณ์และวิธีที่ต้องการ แล้วทำตามขั้นตอนทีละคลิกจนเสร็จ',
+      releaseLoading: 'กำลังตรวจเวอร์ชันล่าสุดจาก GitHub...',
+      releaseReady: (tag) => `เวอร์ชันล่าสุด: ${tag} (พร้อมไฟล์ติดตั้งล่าสุด)`,
+      releaseFallback: (tag) => `กำลังแสดงลิงก์ Release ล่าสุด (ค่าเริ่มต้น ${tag})`,
+      platformLabel: '1. เลือกอุปกรณ์หรือเบราว์เซอร์ของคุณ',
+      platformDesktopNote: 'คอมพิวเตอร์ (Windows / macOS / Linux)',
+      platformEdgeNote: 'คอมพิวเตอร์ (Chromium)',
+      platformAndroidNote: 'Titanium Browser / Vivaldi / Quetta',
+      detectPrefix: 'ตรวจพบเบราว์เซอร์ของคุณ:',
+      methodLabel: '2. เลือกวิธีติดตั้ง',
+      tabUserscriptTitle: 'วิธีที่ 1: Tampermonkey',
+      tabUserscriptDesc: '2 คลิก เร็วสุด อัปเดตอัตโนมัติตาม Release ใหม่',
+      tabExtensionTitle: 'วิธีที่ 2: Extension ZIP',
+      tabExtensionDesc: 'ไม่ต้องลง Tampermonkey รองรับ iframe ครบที่สุด',
+      progressText: (cur, total) => `ขั้นที่ ${cur} จาก ${total}`,
+      progressDone: 'ติดตั้งครบทุกขั้นแล้ว',
+      prevBtn: 'ย้อนกลับ',
+      nextBtn: 'ขั้นถัดไป',
+      finishBtn: 'ทำครบแล้ว',
+      restartBtn: 'เริ่มดูขั้นตอนใหม่',
+      copyBtn: 'คัดลอก',
+      copiedBtn: 'คัดลอกแล้ว',
+      copyFail: 'คัดลอกไม่สำเร็จ กรุณาเลือกข้อความแล้วกด Ctrl+C',
+      aboutHeading: 'ต่างจากตัวบล็อกโฆษณาทั่วไปอย่างไร',
+      aboutLead: 'uBlock Origin และ AdBlocker ทั่วไปบล็อกป้ายโฆษณาบนหน้าเว็บได้ดี แต่เว็บดูหนังและอนิเมะจำนวนมากฝังคลิปโฆษณาไว้ในตัวเล่นวิดีโอหรือซ้อนใน iframe ตัวช่วยนี้ทำงานเสริมเพื่อให้ข้ามได้ทันทีตั้งแต่ต้นทาง',
+      features: [
+        'ข้ามคิวโฆษณา pre-roll หลายคลิปซ้อน ปิดโมดัลแบนเนอร์คั่นก่อนเล่น และปลดล็อกปุ่มข้ามที่ถูก disable',
+        'ดักคำขอ VAST/VMAP, API โฆษณา และชิ้นส่วนแบนเนอร์ HTML (/ads/player-*.html) โดยคืนคำตอบว่าง 200 OK',
+        'ซ่อนแถบแบนเนอร์เว็บพนันซ้าย-ขวา-บน-ล่าง และบล็อกป๊อปอัป window.open โดยตรวจเฉพาะ hostname',
+        'บายพาสหน้าต่างเบลอบังคับปิด AdBlock แบบ DeBlocker และหยุดสคริปต์ตรวจจับ DevTools',
+        'ไม่คลิกปุ่มบนหน้าที่ไม่มีวิดีโอ และไม่ยุ่งกับปุ่มกรอหรือข้ามช่วงเนื้อหา (Skip forward, Skip Intro)',
+      ],
+      ossHeading: 'โอเพนซอร์สและความเป็นส่วนตัว',
+      ossFacts: [
+        'เผยแพร่ภายใต้ MIT License ฟรีและนำไปพัฒนาต่อได้',
+        'ทำงานในเครื่องผู้ใช้ทั้งหมด 100% ไม่มีเซิร์ฟเวอร์เก็บข้อมูลหรือ tracking',
+        'ไม่มี remote code ที่โหลดสคริปต์จากภายนอกมารัน',
+        'มีชุดทดสอบอัตโนมัติ (CI) ตรวจสอบทั้งฝั่ง Extension และ Userscript',
+      ],
+      linkRepo: 'หน้าหลักโปรเจกต์บน GitHub',
+      linkSource: 'อ่านโค้ดหลัก (content.js)',
+      linkReleases: 'หน้า Release และ SHA256SUMS.txt',
+      linkIssues: 'แจ้งเว็บที่มีปัญหา / เปิด Issue',
+      readmeHref: `${REPO_URL}/blob/main/README.th.md`,
+      doneHeading: 'พร้อมใช้งานแล้ว',
+      doneBody: 'เปิดหรือรีเฟรชหน้าเว็บดูหนัง อนิเมะ หรือวิดีโอที่ต้องการได้ทันที ไม่ต้องกดตั้งค่าหรือกดไอคอนส่วนขยายใดๆ เพิ่ม',
+      doneNote: 'หากพบเว็บที่โฆษณายังไม่ถูกข้าม สามารถแจ้ง URL รูปแบบตัวเล่นได้ที่ GitHub Issues',
+      doneCta: 'แจ้งปัญหาหรือเสนอปรับปรุง',
+    },
+    en: {
+      htmlLang: 'en',
+      title: 'Universal Video Ad Skipper & Cleaner - Quick Install Wizard',
+      skipLink: 'Skip to install wizard',
+      navAria: 'Primary controls',
+      langToggleAria: 'เปลี่ยนภาษาเป็นภาษาไทย',
+      themeToDark: 'Dark',
+      themeToLight: 'Light',
+      themeToDarkAria: 'Switch to dark mode',
+      themeToLightAria: 'Switch to light mode',
+      heroLine1: 'Watch streaming video',
+      morphWords: ['ad-free', '0s skip', 'no popups', 'open source'],
+      heroSubtitle: 'Use standalone or alongside uBlock. Skips in-player pre-roll video ads, hides gambling banners, and blocks popups. Free and open source.',
+      ctaPrimary: 'Start install wizard',
+      ctaSecondary: 'View on GitHub',
+      scrollCue: 'Scroll to install',
+      card1Title: 'Skip pre-roll video ads in 0s',
+      card2Title: 'Mock VAST/VMAP at protocol level',
+      card3Title: 'Clear anti-adblock blur walls',
+      card4Title: 'Open source, inspect every line',
+      card5Title: 'Hide gambling banner rails',
+      card6Title: 'Block popups by hostname',
+      card7Title: 'Works inside nested iframes',
+      card8Title: 'Desktop and Android ready',
+      wizardHeading: 'Click-by-click install wizard',
+      wizardSub: 'Pick your browser and install method, then follow each step until done.',
+      releaseLoading: 'Checking latest release on GitHub...',
+      releaseReady: (tag) => `Latest release: ${tag} (assets ready)`,
+      releaseFallback: (tag) => `Using latest release links (fallback ${tag})`,
+      platformLabel: '1. Choose your device or browser',
+      platformDesktopNote: 'Desktop (Windows / macOS / Linux)',
+      platformEdgeNote: 'Desktop (Chromium)',
+      platformAndroidNote: 'Titanium Browser / Vivaldi / Quetta',
+      detectPrefix: 'Detected browser:',
+      methodLabel: '2. Choose install method',
+      tabUserscriptTitle: 'Method 1: Tampermonkey',
+      tabUserscriptDesc: '2 clicks, fastest setup, auto-updates on new releases',
+      tabExtensionTitle: 'Method 2: Extension ZIP',
+      tabExtensionDesc: 'No Tampermonkey required, best nested iframe coverage',
+      progressText: (cur, total) => `Step ${cur} of ${total}`,
+      progressDone: 'All steps completed',
+      prevBtn: 'Previous',
+      nextBtn: 'Next step',
+      finishBtn: 'Mark done',
+      restartBtn: 'Start over',
+      copyBtn: 'Copy',
+      copiedBtn: 'Copied',
+      copyFail: 'Copy failed. Select the text and press Ctrl+C.',
+      aboutHeading: 'Why pair this with your ad blocker',
+      aboutLead: 'uBlock Origin and standard ad blockers stop page banners well, yet many streaming players bundle pre-roll sponsor clips and click overlays inside nested iframes. This tool runs in the page context to clear those ads immediately.',
+      features: [
+        'Skips multi-clip pre-roll queues, closes pre-video banner modals, and unlocks disabled skip buttons.',
+        'Intercepts VAST/VMAP requests, video ad APIs, and dynamic /ads/player-*.html fragments with empty 200 OK responses.',
+        'Hides gambling banner rails and blocks window.open popups using hostname matching only.',
+        'Bypasses DeBlocker-style anti-adblock blur modals and neutralizes DevTools detector scripts.',
+        'Skips button scanning on pages without video and leaves seek/chapter controls untouched.',
+      ],
+      ossHeading: 'Open source and privacy',
+      ossFacts: [
+        'Released under the MIT License for free use and modification.',
+        'Runs 100% locally in your browser with zero telemetry or tracking.',
+        'No remote code loaded or executed at runtime.',
+        'Automated CI checks verify both extension and userscript parity.',
+      ],
+      linkRepo: 'GitHub repository',
+      linkSource: 'Read main source (content.js)',
+      linkReleases: 'Releases and SHA256SUMS.txt',
+      linkIssues: 'Report an issue on GitHub',
+      readmeHref: `${REPO_URL}/blob/main/README.md`,
+      doneHeading: 'Ready to use',
+      doneBody: 'Open or refresh any video streaming page. No toolbar click or configuration is required.',
+      doneNote: 'If a site still shows pre-roll ads, open a GitHub Issue with the player behavior.',
+      doneCta: 'Open GitHub Issues',
+    },
+  };
+
+  function getSteps(state) {
+    const { lang, platform, method, releaseTag, zipUrl } = state;
+    const isTh = lang === 'th';
+    const isEdge = platform === 'edge';
+    const isAndroid = platform === 'android';
+    const extUrl = isEdge ? 'edge://extensions' : 'chrome://extensions';
+    const tmUrl = isEdge ? TAMPERMONKEY_EDGE_URL : TAMPERMONKEY_CHROME_URL;
+    const zipName = `universal-bypass-extension-${releaseTag}.zip`;
+
+    if (method === 'userscript') {
+      if (isAndroid) {
+        return [
+          {
+            title: isTh ? 'ใช้เบราว์เซอร์ที่รองรับส่วนขยาย (เช่น Titanium Browser)' : 'Use an extension-capable browser (e.g., Titanium Browser)',
+            body: isTh
+              ? 'Chrome และ Edge รุ่นปกติบน Android ไม่รองรับ userscript แนะนำ Titanium Browser, Vivaldi หรือ Quetta (ต้องเป็น Chromium 111+)'
+              : 'Stock Chrome and Edge on Android do not support userscripts. Use Titanium Browser, Vivaldi, or Quetta (Chromium 111+).',
+            cta: { label: isTh ? 'ติดตั้ง Tampermonkey จาก Chrome Web Store' : 'Install Tampermonkey from Chrome Web Store', href: TAMPERMONKEY_CHROME_URL },
+            note: {
+              type: 'warning',
+              text: isTh
+                ? 'บน Tampermonkey 5.3+ ให้เปิด Developer mode และเปิด Allow User Scripts ในหน้ารายละเอียดของส่วนขยายด้วย'
+                : 'On Tampermonkey 5.3+, enable Developer mode and Allow User Scripts in the extension details.',
+            },
+            copyText: 'chrome://extensions',
+          },
+          {
+            title: isTh ? 'กดลิงก์ติดตั้งสคริปต์ (1 คลิก)' : 'Open the 1-click userscript link',
+            body: isTh
+              ? 'แตะปุ่มด้านล่างเพื่อให้ Tampermonkey เปิดหน้าติดตั้งอัตโนมัติ (อัปเดตเฉพาะตอนออก GitHub Release ใหม่เท่านั้น)'
+              : 'Tap the button below to open the Tampermonkey installer. Auto-updates follow new GitHub Releases.',
+            cta: { label: isTh ? 'ติดตั้ง video-ad-skipper.user.js' : 'Install video-ad-skipper.user.js', href: RELEASE_USERSCRIPT_URL },
+          },
+          {
+            title: isTh ? 'กดปุ่ม Install เพื่อยืนยัน' : 'Tap Install to confirm',
+            body: isTh
+              ? 'ในแท็บ Tampermonkey กดปุ่ม Install แล้วรีเฟรชหน้าเว็บดูวิดีโอ ใช้งานได้ทันที'
+              : 'In the Tampermonkey tab, tap Install and refresh your video page. Done.',
+            note: {
+              type: 'info',
+              text: isTh
+                ? 'ข้อจำกัดของ userscript บนมือถือ: ไม่รองรับ match_about_blank หากตัวเล่นฝังใน about:blank iframe แนะนำใช้วิธี Extension ZIP แทน'
+                : 'Userscripts cannot match about:blank iframes. Use the Extension ZIP method if a player relies on them.',
+            },
+          },
+        ];
+      }
+
+      return [
+        {
+          title: isTh ? 'ติดตั้งส่วนขยาย Tampermonkey' : 'Install Tampermonkey',
+          body: isTh
+            ? `กดปุ่มด้านล่างเพื่อติดตั้ง Tampermonkey สำหรับ ${isEdge ? 'Microsoft Edge' : 'Chrome / Brave / Opera'} (ถ้ามีอยู่แล้วกดขั้นถัดไปได้เลย)`
+            : `Install Tampermonkey for ${isEdge ? 'Microsoft Edge' : 'Chrome / Brave / Opera'}. Skip ahead if it is already installed.`,
+          cta: {
+            label: isTh
+              ? `ติดตั้ง Tampermonkey (${isEdge ? 'Edge Add-ons' : 'Chrome Web Store'})`
+              : `Get Tampermonkey (${isEdge ? 'Edge Add-ons' : 'Chrome Web Store'})`,
+            href: tmUrl,
+          },
+        },
+        {
+          title: isTh ? 'กดลิงก์ติดตั้งสคริปต์ (2 คลิกจบ)' : 'Open the userscript installer link',
+          body: isTh
+            ? 'กดปุ่มด้านล่างแล้วกดปุ่ม Install ในแท็บ Tampermonkey ที่เด้งขึ้นมา ตัวสคริปต์จะอัปเดตอัตโนมัติเมื่อมีการออก GitHub Release ใหม่'
+            : 'Click below, then click Install in the Tampermonkey tab. Updates arrive automatically on new GitHub Releases.',
+          cta: { label: isTh ? 'ติดตั้ง video-ad-skipper.user.js' : 'Install video-ad-skipper.user.js', href: RELEASE_USERSCRIPT_URL },
+        },
+        {
+          title: isTh ? 'ตรวจสอบสิทธิ์ Tampermonkey 5.3+ (กรณีสคริปต์ไม่ทำงาน)' : 'Check Tampermonkey 5.3+ setting (if needed)',
+          body: isTh
+            ? `ถ้าติดตั้งแล้วโฆษณายังไม่ถูกข้าม ให้เปิด ${extUrl} เปิดสวิตช์ Developer mode และเปิด Allow User Scripts ในรายละเอียดของ Tampermonkey`
+            : `If the script does not run, open ${extUrl}, toggle Developer mode on, and enable Allow User Scripts inside Tampermonkey details.`,
+          copyText: extUrl,
+          note: {
+            type: 'success',
+            text: isTh
+              ? 'หากสคริปต์ทำงานปกติอยู่แล้ว ไม่ต้องตั้งค่าเพิ่ม รีเฟรชหน้าเว็บดูวิดีโอได้เลย'
+              : 'If it already runs, no extra toggle is needed. Refresh your video page.',
+          },
+        },
+      ];
+    }
+
+    // Extension ZIP method
+    if (isAndroid) {
+      return [
+        {
+          title: isTh ? 'ดาวน์โหลดไฟล์ ZIP เวอร์ชันล่าสุด' : 'Download the latest extension ZIP',
+          body: isTh
+            ? `ใช้เบราว์เซอร์ที่รองรับส่วนขยายบน Android เช่น Titanium Browser, Vivaldi หรือ Quetta (Chromium 111+) แล้วโหลดไฟล์ ${zipName}`
+            : `Use an extension-capable Android browser such as Titanium Browser, Vivaldi, or Quetta (Chromium 111+), then download ${zipName}.`,
+          cta: { label: isTh ? `ดาวน์โหลด ${zipName}` : `Download ${zipName}`, href: zipUrl },
+        },
+        {
+          title: isTh ? 'แตกไฟล์ ZIP ออกเป็นโฟลเดอร์' : 'Extract the ZIP file to a folder',
+          body: isTh
+            ? 'เปิดแอปจัดการไฟล์แล้วแตกไฟล์ ZIP ให้เรียบร้อย ข้างในต้องเห็น manifest.json, content.js, styles.css และโฟลเดอร์ icons/'
+            : 'Extract the archive in your file manager. Confirm the folder contains manifest.json, content.js, styles.css, and icons/.',
+          note: {
+            type: 'warning',
+            text: isTh
+              ? 'การเลือกไฟล์ .zip โดยตรงจะไม่ทำงาน ต้องแตกไฟล์ก่อนเสมอ'
+              : 'Selecting the .zip file directly will not work. Extract it first.',
+          },
+        },
+        {
+          title: isTh ? 'เปิดหน้าส่วนขยายและเปิด Developer mode' : 'Open extensions page and enable Developer mode',
+          body: isTh
+            ? 'คัดลอกที่อยู่ด้านล่างไปวางในแถบ URL ของ Titanium Browser แล้วเปิดสวิตช์ Developer mode'
+            : 'Copy the URL below into the Titanium Browser address bar and switch Developer mode on.',
+          copyText: 'chrome://extensions',
+        },
+        {
+          title: isTh ? 'กด Load unpacked แล้วเลือกโฟลเดอร์' : 'Tap Load unpacked and pick the folder',
+          body: isTh
+            ? 'เลือกโฟลเดอร์ที่แตกออกมาซึ่งมีไฟล์ manifest.json อยู่ข้างใน เสร็จแล้วรีเฟรชหน้าเว็บดูวิดีโอ'
+            : 'Choose the extracted folder that holds manifest.json directly inside, then refresh your video page.',
+          note: {
+            type: 'info',
+            text: isTh
+              ? 'บางเบราว์เซอร์บนมือถืออาจล้างส่วนขยายที่โหลดแบบ unpacked เมื่อปิดแอป หากหายสามารถกดโหลดโฟลเดอร์เดิมซ้ำได้'
+              : 'Some mobile browsers unload temporary unpacked extensions after restart. You can reload the same folder if needed.',
+          },
+        },
+      ];
+    }
+
+    return [
+      {
+        title: isTh ? 'ดาวน์โหลดไฟล์ส่วนขยาย (.zip)' : 'Download the extension ZIP',
+        body: isTh
+          ? `กดปุ่มด้านล่างเพื่อดาวน์โหลด ${zipName} จาก GitHub Release ล่าสุด`
+          : `Click below to download ${zipName} from the latest GitHub Release.`,
+        cta: { label: isTh ? `ดาวน์โหลด ${zipName}` : `Download ${zipName}`, href: zipUrl },
+      },
+      {
+        title: isTh ? 'แตกไฟล์ ZIP ไว้ในโฟลเดอร์ถาวร' : 'Extract the ZIP to a permanent folder',
+        body: isTh
+          ? 'คลิกขวาที่ไฟล์ ZIP แล้วกด Extract All แนะนำวางไว้ในโฟลเดอร์ที่จะไม่ลบหรือย้าย ข้างในต้องเห็นไฟล์ manifest.json โดยตรง'
+          : 'Extract the ZIP to a folder you will keep. Confirm manifest.json sits directly inside the extracted folder.',
+        note: {
+          type: 'warning',
+          text: isTh
+            ? 'อย่าลบโฟลเดอร์หลังโหลดเข้าเบราว์เซอร์ และอย่าเลือกไฟล์ .zip โดยตรง'
+            : 'Do not delete the extracted folder after loading, and do not select the .zip file itself.',
+        },
+      },
+      {
+        title: isTh ? `เปิด ${extUrl} และเปิด Developer mode` : `Open ${extUrl} and enable Developer mode`,
+        body: isTh
+          ? `คัดลอกลิงก์ด้านล่างไปวางในแถบ URL ของ ${isEdge ? 'Microsoft Edge' : 'Chrome / Brave / Opera'} แล้วกดเปิดสวิตช์ Developer mode`
+          : `Copy the URL below into the ${isEdge ? 'Microsoft Edge' : 'Chrome / Brave / Opera'} address bar and toggle Developer mode on.`,
+        copyText: extUrl,
+      },
+      {
+        title: isTh ? 'กด Load unpacked แล้วเลือกโฟลเดอร์' : 'Click Load unpacked and select the folder',
+        body: isTh
+          ? 'กดปุ่ม Load unpacked (โหลดส่วนขยายที่แตกไฟล์แล้ว) แล้วเลือกโฟลเดอร์ที่มี manifest.json จากนั้นเปิดหรือรีเฟรชหน้าเว็บดูวิดีโอได้ทันที'
+          : 'Click Load unpacked, select the extracted folder containing manifest.json, and refresh your video page. Done.',
+        note: {
+          type: 'success',
+          text: isTh
+            ? 'ส่วนขยายจะทำงานในทุก iframe รวมถึง about:blank อัตโนมัติโดยไม่ต้องตั้งค่าเพิ่ม'
+            : 'The extension runs inside all frames, including about:blank iframes, with no extra setup.',
+        },
+      },
+    ];
+  }
+
+  function detectPlatform() {
+    const ua = navigator.userAgent || '';
+    if (/Android/i.test(ua)) return { platform: 'android', name: 'Android' };
+    if (/Edg\//i.test(ua)) return { platform: 'edge', name: 'Microsoft Edge' };
+    if (/OPR\//i.test(ua)) return { platform: 'chrome', name: 'Opera' };
+    if (navigator.brave && typeof navigator.brave.isBrave === 'function') return { platform: 'chrome', name: 'Brave' };
+    if (/Chrome\//i.test(ua)) return { platform: 'chrome', name: 'Chrome' };
+    return { platform: 'chrome', name: 'Chromium Browser' };
+  }
+
+  const detected = detectPlatform();
+  const params = new URLSearchParams(window.location.search);
+  const urlLang = params.get('lang');
+  const savedLang = (() => {
+    try { return localStorage.getItem('ub_lang'); } catch (e) { return null; }
+  })();
+  const initialLang = (urlLang === 'en' || urlLang === 'th') ? urlLang : (savedLang === 'en' || savedLang === 'th' ? savedLang : 'th');
+
+  const savedTheme = (() => {
+    try { return localStorage.getItem('ub_theme'); } catch (e) { return null; }
+  })();
+  const initialTheme = (savedTheme === 'dark' || savedTheme === 'light') ? savedTheme : 'light';
+
+  const state = {
+    lang: initialLang,
+    theme: initialTheme,
+    platform: detected.platform,
+    method: 'userscript',
+    stepIndex: 0,
+    completed: false,
+    releaseTag: FALLBACK_VERSION,
+    zipUrl: RELEASES_LATEST_URL,
+    releaseState: 'loading',
+  };
+
+  function el(id) {
+    return document.getElementById(id);
+  }
+
+  function applyTheme(theme) {
+    state.theme = theme;
+    document.documentElement.setAttribute('data-theme', theme);
+    try { localStorage.setItem('ub_theme', theme); } catch (e) { }
+    const t = I18N[state.lang];
+    const btn = el('theme-toggle');
+    const label = el('theme-label');
+    if (btn && label) {
+      const isDark = theme === 'dark';
+      btn.setAttribute('aria-pressed', String(isDark));
+      label.textContent = isDark ? t.themeToLight : t.themeToDark;
+      btn.setAttribute('aria-label', isDark ? t.themeToLightAria : t.themeToDarkAria);
+    }
+    if (morphController) morphController.updateTheme();
+  }
+
+  function copyTextToClipboard(text, btn) {
+    const t = I18N[state.lang];
+    const markCopied = () => {
+      btn.textContent = t.copiedBtn;
+      btn.classList.add('is-copied');
+      setTimeout(() => {
+        btn.textContent = t.copyBtn;
+        btn.classList.remove('is-copied');
+      }, 2000);
+    };
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(markCopied).catch(() => fallbackCopy(text, markCopied));
+    } else {
+      fallbackCopy(text, markCopied);
+    }
+
+    function fallbackCopy(val, onOk) {
+      const ta = document.createElement('textarea');
+      ta.value = val;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        onOk();
+      } catch (e) {
+        btn.textContent = t.copyFail;
+      } finally {
+        document.body.removeChild(ta);
+      }
+    }
+  }
+
+  function renderReleaseStatus() {
+    const node = el('release-status');
+    const orbitVer = el('orbit-version');
+    const t = I18N[state.lang];
+    if (orbitVer) orbitVer.textContent = state.releaseTag;
+    if (!node) return;
+    node.classList.remove('is-ready', 'is-fallback');
+    if (state.releaseState === 'loading') {
+      node.textContent = t.releaseLoading;
+    } else if (state.releaseState === 'ready') {
+      node.textContent = t.releaseReady(state.releaseTag);
+      node.classList.add('is-ready');
+    } else {
+      node.textContent = t.releaseFallback(state.releaseTag);
+      node.classList.add('is-fallback');
+    }
+  }
+
+  function renderStepPanel() {
+    const t = I18N[state.lang];
+    const steps = getSteps(state);
+    const total = steps.length;
+    if (state.stepIndex >= total) state.stepIndex = total - 1;
+
+    const stepNav = el('step-nav');
+    stepNav.innerHTML = '';
+    steps.forEach((_, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'step-pill';
+      btn.textContent = String(idx + 1);
+      btn.setAttribute('aria-label', t.progressText(idx + 1, total));
+      if (state.completed || idx < state.stepIndex) {
+        btn.classList.add('is-done');
+      }
+      if (!state.completed && idx === state.stepIndex) {
+        btn.setAttribute('aria-current', 'step');
+      }
+      btn.addEventListener('click', () => {
+        state.completed = false;
+        state.stepIndex = idx;
+        renderStepPanel();
+      });
+      stepNav.appendChild(btn);
+    });
+
+    const pct = state.completed ? 100 : Math.round(((state.stepIndex + 1) / total) * 100);
+    el('progress-fill').style.width = `${pct}%`;
+    el('progress-bar').setAttribute('aria-valuenow', String(pct));
+    el('progress-text').textContent = state.completed ? t.progressDone : t.progressText(state.stepIndex + 1, total);
+
+    const panel = el('step-panel');
+    panel.setAttribute('aria-labelledby', state.method === 'userscript' ? 'tab-userscript' : 'tab-extension');
+    panel.innerHTML = '';
+
+    if (state.completed) {
+      const h = document.createElement('h3');
+      h.className = 'step-heading';
+      h.textContent = t.doneHeading;
+      panel.appendChild(h);
+
+      const p = document.createElement('p');
+      p.className = 'step-body';
+      p.textContent = t.doneBody;
+      panel.appendChild(p);
+
+      const note = document.createElement('div');
+      note.className = 'step-note is-success';
+      note.textContent = t.doneNote;
+      panel.appendChild(note);
+
+      const row = document.createElement('div');
+      row.className = 'step-action-row';
+      const issueLink = document.createElement('a');
+      issueLink.className = 'action-btn';
+      issueLink.href = `${REPO_URL}/issues`;
+      issueLink.target = '_blank';
+      issueLink.rel = 'noopener noreferrer';
+      issueLink.textContent = t.doneCta;
+      row.appendChild(issueLink);
+      panel.appendChild(row);
+    } else {
+      const step = steps[state.stepIndex];
+      const h = document.createElement('h3');
+      h.className = 'step-heading';
+      h.textContent = step.title;
+      panel.appendChild(h);
+
+      const p = document.createElement('p');
+      p.className = 'step-body';
+      p.textContent = step.body;
+      panel.appendChild(p);
+
+      if (step.cta) {
+        const row = document.createElement('div');
+        row.className = 'step-action-row';
+        const link = document.createElement('a');
+        link.className = 'action-btn';
+        link.href = step.cta.href;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.textContent = step.cta.label;
+        row.appendChild(link);
+        panel.appendChild(row);
+      }
+
+      if (step.copyText) {
+        const box = document.createElement('div');
+        box.className = 'copy-box';
+        const code = document.createElement('code');
+        code.className = 'copy-code';
+        code.textContent = step.copyText;
+        const copyBtn = document.createElement('button');
+        copyBtn.type = 'button';
+        copyBtn.className = 'copy-btn';
+        copyBtn.textContent = t.copyBtn;
+        copyBtn.addEventListener('click', () => copyTextToClipboard(step.copyText, copyBtn));
+        box.appendChild(code);
+        box.appendChild(copyBtn);
+        panel.appendChild(box);
+      }
+
+      if (step.note) {
+        const note = document.createElement('div');
+        note.className = 'step-note';
+        if (step.note.type === 'warning') note.classList.add('is-warning');
+        if (step.note.type === 'success') note.classList.add('is-success');
+        note.textContent = step.note.text;
+        panel.appendChild(note);
+      }
+    }
+
+    const prevBtn = el('prev-step');
+    const nextBtn = el('next-step');
+    prevBtn.textContent = t.prevBtn;
+    prevBtn.disabled = !state.completed && state.stepIndex === 0;
+
+    if (state.completed) {
+      nextBtn.textContent = t.restartBtn;
+    } else if (state.stepIndex === total - 1) {
+      nextBtn.textContent = t.finishBtn;
+    } else {
+      nextBtn.textContent = t.nextBtn;
+    }
+  }
+
+  function renderLanguage() {
+    const t = I18N[state.lang];
+    document.documentElement.lang = t.htmlLang;
+    document.title = t.title;
+    el('skip-link').textContent = t.skipLink;
+    el('primary-nav').setAttribute('aria-label', t.navAria);
+    el('lang-toggle').setAttribute('aria-label', t.langToggleAria);
+    el('lang-label').textContent = state.lang === 'th' ? 'TH / EN' : 'EN / ไทย';
+
+    el('hero-line-1').textContent = t.heroLine1;
+    el('hero-subtitle').textContent = t.heroSubtitle;
+    el('cta-primary').textContent = t.ctaPrimary;
+    el('cta-secondary').textContent = t.ctaSecondary;
+    el('scroll-cue-label').textContent = t.scrollCue;
+
+    document.querySelectorAll('[data-i18n]').forEach((node) => {
+      const key = node.getAttribute('data-i18n');
+      if (key && typeof t[key] === 'string') node.textContent = t[key];
+    });
+
+    el('wizard-heading').textContent = t.wizardHeading;
+    el('wizard-sub').textContent = t.wizardSub;
+    el('platform-label').textContent = t.platformLabel;
+    el('method-label').textContent = t.methodLabel;
+    el('tab-userscript-title').textContent = t.tabUserscriptTitle;
+    el('tab-userscript-desc').textContent = t.tabUserscriptDesc;
+    el('tab-extension-title').textContent = t.tabExtensionTitle;
+    el('tab-extension-desc').textContent = t.tabExtensionDesc;
+    el('detect-note').textContent = `${t.detectPrefix} ${detected.name}`;
+
+    el('about-heading').textContent = t.aboutHeading;
+    el('about-lead').textContent = t.aboutLead;
+    const fl = el('feature-list');
+    fl.innerHTML = '';
+    t.features.forEach((text) => {
+      const li = document.createElement('li');
+      li.textContent = text;
+      fl.appendChild(li);
+    });
+
+    el('oss-heading').textContent = t.ossHeading;
+    const of = el('oss-facts');
+    of.innerHTML = '';
+    t.ossFacts.forEach((text) => {
+      const li = document.createElement('li');
+      li.textContent = text;
+      of.appendChild(li);
+    });
+
+    el('link-repo').textContent = t.linkRepo;
+    el('link-source').textContent = t.linkSource;
+    el('link-releases').textContent = t.linkReleases;
+    el('link-issues').textContent = t.linkIssues;
+    el('footer-readme').href = t.readmeHref;
+
+    renderReleaseStatus();
+    applyTheme(state.theme);
+    renderStepPanel();
+
+    if (morphController) morphController.setWords(t.morphWords);
+  }
+
+  function bindControls() {
+    el('lang-toggle').addEventListener('click', () => {
+      state.lang = state.lang === 'th' ? 'en' : 'th';
+      try { localStorage.setItem('ub_lang', state.lang); } catch (e) { }
+      renderLanguage();
+    });
+
+    el('theme-toggle').addEventListener('click', () => {
+      applyTheme(state.theme === 'dark' ? 'light' : 'dark');
+    });
+
+    const platformBtns = Array.from(document.querySelectorAll('.choice-btn[data-platform]'));
+    const syncPlatformUi = () => {
+      platformBtns.forEach((b) => {
+        b.setAttribute('aria-pressed', String(b.dataset.platform === state.platform));
+      });
+    };
+    syncPlatformUi();
+    platformBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.platform = btn.dataset.platform;
+        state.stepIndex = 0;
+        state.completed = false;
+        syncPlatformUi();
+        renderStepPanel();
+      });
+    });
+
+    const methodTabs = Array.from(document.querySelectorAll('.method-tab[data-method]'));
+    const selectMethod = (method, focusTab = false) => {
+      state.method = method;
+      state.stepIndex = 0;
+      state.completed = false;
+      methodTabs.forEach((tab) => {
+        const active = tab.dataset.method === method;
+        tab.setAttribute('aria-selected', String(active));
+        tab.setAttribute('tabindex', active ? '0' : '-1');
+        if (active && focusTab) tab.focus();
+      });
+      renderStepPanel();
+    };
+    methodTabs.forEach((tab, idx) => {
+      tab.addEventListener('click', () => selectMethod(tab.dataset.method, false));
+      tab.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+          e.preventDefault();
+          selectMethod(methodTabs[(idx + 1) % methodTabs.length].dataset.method, true);
+        } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+          e.preventDefault();
+          selectMethod(methodTabs[(idx - 1 + methodTabs.length) % methodTabs.length].dataset.method, true);
+        } else if (e.key === 'Home') {
+          e.preventDefault();
+          selectMethod(methodTabs[0].dataset.method, true);
+        } else if (e.key === 'End') {
+          e.preventDefault();
+          selectMethod(methodTabs[methodTabs.length - 1].dataset.method, true);
+        }
+      });
+    });
+
+    el('prev-step').addEventListener('click', () => {
+      if (state.completed) {
+        state.completed = false;
+        state.stepIndex = getSteps(state).length - 1;
+      } else if (state.stepIndex > 0) {
+        state.stepIndex -= 1;
+      }
+      renderStepPanel();
+    });
+
+    el('next-step').addEventListener('click', () => {
+      const total = getSteps(state).length;
+      if (state.completed) {
+        state.completed = false;
+        state.stepIndex = 0;
+      } else if (state.stepIndex < total - 1) {
+        state.stepIndex += 1;
+      } else {
+        state.completed = true;
+      }
+      renderStepPanel();
+    });
+  }
+
+  async function fetchLatestRelease() {
+    try {
+      const res = await fetch(RELEASE_API_URL, { headers: { Accept: 'application/vnd.github+json' } });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      if (data && typeof data.tag_name === 'string') {
+        state.releaseTag = data.tag_name;
+      }
+      if (data && Array.isArray(data.assets)) {
+        const zipAsset = data.assets.find((a) => typeof a.name === 'string' && a.name.endsWith('.zip'));
+        if (zipAsset && zipAsset.browser_download_url) {
+          state.zipUrl = zipAsset.browser_download_url;
+        }
+      }
+      state.releaseState = 'ready';
+    } catch (e) {
+      state.releaseState = 'fallback';
+    }
+    renderReleaseStatus();
+    renderStepPanel();
+  }
+
+  /* Smooth scroll scatter + pointer 3D parallax on desktop */
+  function setupHeroMotion() {
+    const track = document.querySelector('.hero-track');
+    const stage = document.querySelector('.hero-stage');
+    if (!track || !stage) return;
+
+    const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduceMotion) return;
+
+    let targetPx = 0;
+    let targetPy = 0;
+    let curPx = 0;
+    let curPy = 0;
+    let curScroll = 0;
+
+    const onPointerMove = (e) => {
+      if (window.innerWidth < 1120) return;
+      targetPx = (e.clientX / window.innerWidth) * 2 - 1;
+      targetPy = (e.clientY / window.innerHeight) * 2 - 1;
+    };
+
+    const tick = () => {
+      const rect = track.getBoundingClientRect();
+      const maxScroll = Math.max(1, track.offsetHeight - window.innerHeight);
+      const rawScroll = window.innerWidth < 1120 ? 0 : Math.min(1, Math.max(0, -rect.top / maxScroll));
+      curScroll += (rawScroll - curScroll) * 0.14;
+      curPx += (targetPx - curPx) * 0.08;
+      curPy += (targetPy - curPy) * 0.08;
+
+      stage.style.setProperty('--scroll-p', curScroll.toFixed(4));
+      stage.style.setProperty('--px', curPx.toFixed(4));
+      stage.style.setProperty('--py', curPy.toFixed(4));
+
+      requestAnimationFrame(tick);
+    };
+
+    window.addEventListener('pointermove', onPointerMove, { passive: true });
+    requestAnimationFrame(tick);
+  }
+
+  /* HiDPI Particle-Morphing Kinetic Headline Canvas */
+  function createMorphController() {
+    const canvas = el('morph-canvas');
+    const staticEl = el('morph-static');
+    const srEl = el('morph-sr');
+    if (!canvas) return null;
+
+    const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduceMotion) {
+      return {
+        setWords(words) {
+          if (words[0]) {
+            staticEl.textContent = words[0];
+            srEl.textContent = words[0];
+          }
+        },
+        updateTheme() {},
+      };
+    }
+
+    const ctx = canvas.getContext('2d');
+    const off = document.createElement('canvas');
+    const offCtx = off.getContext('2d', { willReadFrequently: true });
+
+    let words = I18N[state.lang].morphWords;
+    let wordIdx = 0;
+    let width = 560;
+    let height = 100;
+    let dpr = Math.min(2, window.devicePixelRatio || 1);
+    let particles = [];
+    let phase = 'hold'; // 'hold' -> 'morph'
+    let phaseTime = performance.now();
+    let palette = { text: '#0369A1', particleA: '#0284C7', particleB: '#6366F1' };
+    let fontLoaded = false;
+
+    const readPalette = () => {
+      const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+      palette = dark
+        ? { text: '#38BDF8', particleA: '#38BDF8', particleB: '#A78BFA' }
+        : { text: '#0369A1', particleA: '#0284C7', particleB: '#4F46E5' };
+    };
+
+    const resize = () => {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      width = Math.max(240, Math.round(rect.width));
+      height = Math.max(64, Math.round(rect.height));
+      dpr = Math.min(2, window.devicePixelRatio || 1);
+      canvas.width = width * dpr;
+      canvas.height = height * dpr;
+      off.width = width;
+      off.height = height;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+
+    const getFontSpec = () => {
+      const size = Math.max(30, Math.min(58, Math.round(width * 0.115)));
+      return `700 ${size}px 'Google Sans', 'Anuphan', sans-serif`;
+    };
+
+    const sampleWord = (word) => {
+      offCtx.clearRect(0, 0, width, height);
+      offCtx.fillStyle = '#000';
+      offCtx.font = getFontSpec();
+      offCtx.textAlign = 'center';
+      offCtx.textBaseline = 'middle';
+      offCtx.fillText(word, width / 2, height / 2 + 2);
+
+      const img = offCtx.getImageData(0, 0, width, height).data;
+      const step = width < 380 ? 4 : 5;
+      const pts = [];
+      for (let y = 0; y < height; y += step) {
+        for (let x = 0; x < width; x += step) {
+          if (img[(y * width + x) * 4 + 3] > 110) {
+            pts.push({ x, y });
+          }
+        }
+      }
+      // Cap particle count for 60fps mobile smoothness
+      const maxPts = 380;
+      if (pts.length > maxPts) {
+        const stride = pts.length / maxPts;
+        const sampled = [];
+        for (let i = 0; i < maxPts; i++) sampled.push(pts[Math.floor(i * stride)]);
+        return sampled;
+      }
+      return pts;
+    };
+
+    const morphTo = (word, scatter = true) => {
+      const targets = sampleWord(word);
+      srEl.textContent = word;
+      staticEl.textContent = word;
+
+      const count = Math.max(targets.length, particles.length);
+      const next = [];
+      for (let i = 0; i < count; i++) {
+        const target = targets[i % targets.length];
+        const prev = particles[i] || {
+          x: width / 2 + (Math.random() - 0.5) * 180,
+          y: height / 2 + (Math.random() - 0.5) * 60,
+          vx: 0,
+          vy: 0,
+          r: 1.4 + Math.random() * 1.4,
+          colorPick: Math.random(),
+        };
+        if (scatter) {
+          prev.vx += (Math.random() - 0.5) * 12;
+          prev.vy += (Math.random() - 0.5) * 9;
+        }
+        prev.tx = target.x;
+        prev.ty = target.y;
+        prev.active = i < targets.length;
+        next.push(prev);
+      }
+      particles = next.slice(0, Math.max(targets.length, 220));
+      phase = 'morph';
+      phaseTime = performance.now();
+    };
+
+    const draw = (now) => {
+      ctx.clearRect(0, 0, width, height);
+
+      const elapsed = now - phaseTime;
+      const word = words[wordIdx];
+
+      if (phase === 'morph') {
+        let settledCount = 0;
+        for (let i = 0; i < particles.length; i++) {
+          const p = particles[i];
+          const dx = p.tx - p.x;
+          const dy = p.ty - p.y;
+          p.vx = (p.vx + dx * 0.14) * 0.72;
+          p.vy = (p.vy + dy * 0.14) * 0.72;
+          p.x += p.vx;
+          p.y += p.vy;
+          if (Math.abs(dx) < 1.2 && Math.abs(dy) < 1.2) settledCount++;
+
+          const alpha = p.active ? Math.min(1, 0.35 + (elapsed / 420) * 0.65) : Math.max(0, 0.5 - elapsed / 450);
+          if (alpha <= 0.02) continue;
+          ctx.globalAlpha = alpha;
+          ctx.fillStyle = p.colorPick > 0.38 ? palette.particleA : palette.particleB;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Blend crisp text glyph cleanly once particles arrive so Thai vowels/tone marks are razor-sharp
+        if (elapsed > 380) {
+          const textAlpha = Math.min(1, (elapsed - 380) / 340);
+          ctx.globalAlpha = textAlpha;
+          ctx.fillStyle = palette.text;
+          ctx.font = getFontSpec();
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(word, width / 2, height / 2 + 2);
+        }
+
+        if (elapsed > 780 || (elapsed > 580 && settledCount > particles.length * 0.9)) {
+          phase = 'hold';
+          phaseTime = now;
+        }
+      } else {
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = palette.text;
+        ctx.font = getFontSpec();
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(word, width / 2, height / 2 + 2);
+
+        if (elapsed > 2300) {
+          wordIdx = (wordIdx + 1) % words.length;
+          morphTo(words[wordIdx], true);
+        }
+      }
+
+      ctx.globalAlpha = 1;
+      requestAnimationFrame(draw);
+    };
+
+    const start = () => {
+      if (fontLoaded) return;
+      fontLoaded = true;
+      readPalette();
+      resize();
+      // Start with an explosive intro assembly
+      particles = Array.from({ length: 280 }, () => ({
+        x: width / 2 + (Math.random() - 0.5) * width * 0.9,
+        y: height / 2 + (Math.random() - 0.5) * height * 1.9,
+        vx: 0,
+        vy: 0,
+        tx: width / 2,
+        ty: height / 2,
+        r: 1.5 + Math.random() * 1.5,
+        colorPick: Math.random(),
+        active: true,
+      }));
+      morphTo(words[wordIdx], false);
+      requestAnimationFrame(draw);
+    };
+
+    let resizeTimer = null;
+    window.addEventListener('resize', () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => {
+        resize();
+        morphTo(words[wordIdx], false);
+      }, 160);
+    });
+
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(start).catch(start);
+      setTimeout(start, 1200);
+    } else {
+      start();
+    }
+
+    return {
+      setWords(nextWords) {
+        words = nextWords;
+        wordIdx = 0;
+        if (fontLoaded) morphTo(words[0], true);
+      },
+      updateTheme() {
+        readPalette();
+      },
+    };
+  }
+
+  let morphController = null;
+  bindControls();
+  morphController = createMorphController();
+  renderLanguage();
+  setupHeroMotion();
+  fetchLatestRelease();
+})();

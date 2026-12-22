@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 
 import { buildUserscript } from '../scripts/sync-userscript.mjs';
 import { packageArtifacts } from '../scripts/package-extension.mjs';
+import { extractHighlights, classifyCommits, buildReleaseBody } from '../scripts/release-notes.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, '..');
@@ -854,4 +855,64 @@ test('packaging script writes valid zip header and accurate SHA-256 sums', () =>
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
+});
+
+test('interactive install wizard site assets and semantic structure', () => {
+  const siteDir = path.join(rootDir, 'site');
+  for (const name of ['index.html', 'styles.css', 'app.js', 'logo.png', 'favicon.png']) {
+    assert.ok(fs.existsSync(path.join(siteDir, name)), `missing site/${name}`);
+  }
+
+  const html = fs.readFileSync(path.join(siteDir, 'index.html'), 'utf8');
+  const js = fs.readFileSync(path.join(siteDir, 'app.js'), 'utf8');
+
+  assert.match(html, /<html lang="th"/);
+  assert.match(html, /<title>[^<]+<\/title>/);
+  assert.match(html, /<header\b/);
+  assert.match(html, /<nav\b/);
+  assert.match(html, /<main\b/);
+  assert.match(html, /<footer\b/);
+  assert.equal((html.match(/<h1\b/g) || []).length, 1, 'site/index.html must have exactly one <h1>');
+  assert.match(html, /fetchpriority="high"/);
+  assert.ok(!html.includes('—'), 'site/index.html must not contain em dash');
+  assert.ok(!js.includes('—'), 'site/app.js must not contain em dash');
+  assert.ok(!/user-scalable\s*=\s*no|maximum-scale\s*=\s*1/i.test(html), 'viewport must allow zooming');
+});
+
+test('release notes parser, classifier, and RELEASE_NOTES.md entries', () => {
+  const manifest = JSON.parse(fs.readFileSync(extensionManifestPath, 'utf8'));
+  const releaseNotes = fs.readFileSync(path.join(rootDir, 'RELEASE_NOTES.md'), 'utf8');
+
+  for (const tag of ['v1.7.0', 'v1.7.1', `v${manifest.version}`]) {
+    const items = extractHighlights(releaseNotes, tag);
+    assert.ok(items.length > 0, `expected RELEASE_NOTES.md highlights for ${tag}`);
+  }
+  assert.deepEqual(extractHighlights(releaseNotes, 'v99.99.99'), []);
+  assert.throws(() => buildReleaseBody({ tag: 'v99.99.99', highlights: [] }));
+
+  const sampleCommits = [
+    { sha: '1111111aaaaaaa', subject: 'Merge branch \'dev\' into main' },
+    { sha: '2222222bbbbbbb', subject: 'feat(engine): add new player rule' },
+    { sha: '3333333ccccccc', subject: 'fix(engine): avoid clicking seek button' },
+    { sha: '4444444ddddddd', subject: 'docs: update install steps' },
+  ];
+  const classified = classifyCommits(sampleCommits, 'engasnm111/universal-bypass');
+  assert.equal(classified.features.length, 1);
+  assert.equal(classified.fixes.length, 1);
+  assert.equal(classified.other.length, 1);
+
+  const body = buildReleaseBody({
+    tag: 'v1.8.0',
+    previousTag: 'v1.7.2',
+    repository: 'engasnm111/universal-bypass',
+    commit: '2222222bbbbbbb',
+    highlights: ['**New player rule.** Handles pre-roll countdowns cleanly.'],
+    commits: [sampleCommits[1], sampleCommits[3]],
+  });
+  assert.match(body, /^## Highlights\n/m);
+  assert.match(body, /^## Features\n/m);
+  assert.ok(!body.includes('## Bug Fixes'), 'empty Bug Fixes section must be omitted');
+  assert.match(body, /^## Other Changes\n/m);
+  assert.match(body, /Published from commit `2222222bbbbbbb`\./);
+  assert.match(body, /\*\*Full Changelog\*\*: https:\/\/github\.com\/engasnm111\/universal-bypass\/compare\/v1\.7\.2\.\.\.v1\.8\.0/);
 });

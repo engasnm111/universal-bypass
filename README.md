@@ -12,8 +12,11 @@
 
 ## Quick use
 
+[![Open Install Wizard](https://img.shields.io/badge/Open-Install_Wizard-0369A1)](https://engasnm111.github.io/universal-bypass/)
 [![Install Userscript](https://img.shields.io/badge/Install-Userscript_1--Click-brightgreen)](https://github.com/engasnm111/universal-bypass/releases/latest/download/video-ad-skipper.user.js)
 [![Download Extension ZIP](https://img.shields.io/badge/Download-Extension_ZIP-blue)](https://github.com/engasnm111/universal-bypass/releases/latest)
+
+**Guided web installer:** [engasnm111.github.io/universal-bypass](https://engasnm111.github.io/universal-bypass/) (auto-detects your browser and walks through each click)
 
 ### Option 1: 2-click install with Tampermonkey (fastest, auto-updates on new GitHub Releases)
 
@@ -91,22 +94,32 @@ GitHub Actions runs `check:sync`, `test`, `package`, and `unzip -t` on pushes an
 ```text
 universal-bypass/
 ├── .github/workflows/
-│   ├── ci.yml                       # Sync check, tests, and zip verification
+│   ├── ci.yml                       # Sync check, release-notes check, tests, and zip verification
+│   ├── pages.yml                    # Deploys interactive install wizard to GitHub Pages
 │   └── release.yml                  # Automated GitHub Release publishing on v*.*.* tags
 ├── assets/
 │   └── logo.png                     # README and project logo (512x512 RGBA)
+├── site/                            # GitHub Pages interactive install wizard (TH/EN)
+│   ├── index.html
+│   ├── styles.css
+│   ├── app.js
+│   ├── logo.png
+│   └── favicon.png
 ├── extension/                       # Manifest V3 browser extension
 │   ├── manifest.json                # Extension manifest (all_frames, MAIN world)
 │   ├── content.js                   # Core bypass, interception, and cleanup logic
 │   ├── styles.css                   # CSS hiding rules for ad overlays and banners
 │   └── icons/                       # Extension icons (16, 48, 128)
 ├── scripts/
+│   ├── release-notes.mjs            # Generates standardized GitHub Release bodies
 │   ├── sync-userscript.mjs          # Builds userscript from extension sources
 │   └── package-extension.mjs        # Builds reproducible zip and SHA256SUMS.txt
 ├── tests/
-│   └── engine.test.mjs              # Unit, network mock, DOM simulation, and packaging tests
+│   └── engine.test.mjs              # Unit, network mock, DOM simulation, site, and release tests
 ├── userscript/
 │   └── video-ad-skipper.user.js     # Generated standalone userscript
+├── AGENTS.md                        # Repository release and sanitization rules
+├── RELEASE_NOTES.md                 # Curated Highlights for each GitHub Release
 ├── package.json                     # Zero-dependency npm scripts
 ├── LICENSE                          # MIT License
 ├── README.md                        # English documentation (default)

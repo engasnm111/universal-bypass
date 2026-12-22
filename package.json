@@ -8,8 +8,10 @@
   "scripts": {
     "sync": "node scripts/sync-userscript.mjs",
     "check:sync": "node scripts/sync-userscript.mjs --check",
+    "check:release-notes": "node scripts/release-notes.mjs --check",
+    "release-notes": "node scripts/release-notes.mjs",
     "test": "node --test tests/*.test.mjs",
     "package": "node scripts/package-extension.mjs",
-    "verify": "npm run check:sync && npm test"
+    "verify": "npm run check:sync && npm run check:release-notes && npm test"
   }
 }
