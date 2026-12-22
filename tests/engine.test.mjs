@@ -479,7 +479,13 @@ test('manifest, package.json, userscript version parity and sync', () => {
   assert.equal(manifest.manifest_version, 3);
   assert.equal(manifest.version, pkg.version);
   assert.match(userscript, new RegExp(`^// @version\\s+${manifest.version.replace(/\./g, '\\.')}$`, 'm'));
+  assert.match(userscript, /^\/\/ @icon\s+https:\/\/raw\.githubusercontent\.com\//m);
   assert.ok(userscript.trimEnd().endsWith('})();'));
+
+  const logoPath = path.join(rootDir, 'assets', 'logo.png');
+  assert.ok(fs.existsSync(logoPath), 'missing assets/logo.png');
+  const logoHeader = fs.readFileSync(logoPath).subarray(0, 4);
+  assert.deepEqual(Array.from(logoHeader), [0x89, 0x50, 0x4e, 0x47], 'assets/logo.png must be a PNG');
 
   for (const iconPath of Object.values(manifest.icons)) {
     assert.ok(fs.existsSync(path.join(rootDir, 'extension', iconPath)), `missing icon ${iconPath}`);

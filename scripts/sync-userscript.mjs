@@ -53,6 +53,7 @@ export function buildUserscript() {
     `// @version      ${manifest.version}`,
     `// @description  ${manifest.description}`,
     '// @author       engasnm111',
+    `// @icon         https://raw.githubusercontent.com/engasnm111/universal-bypass/main/extension/icons/icon128.png`,
     `// @homepageURL  ${REPO_URL}`,
     `// @supportURL   ${REPO_URL}/issues`,
     `// @downloadURL  ${RAW_USERSCRIPT_URL}`,
