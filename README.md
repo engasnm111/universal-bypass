@@ -8,6 +8,43 @@
 
 Browser extension (Manifest V3) and Tampermonkey userscript that skips pre-roll video ads, bypasses anti-adblock walls, intercepts ad-slot fragments and VAST requests, hides gambling banners, and blocks popups on streaming sites.
 
+## Quick start
+
+[![Install Userscript](https://img.shields.io/badge/Install-Userscript_1--Click-brightgreen)](https://raw.githubusercontent.com/engasnm111/universal-bypass/main/userscript/video-ad-skipper.user.js)
+[![Download Extension ZIP](https://img.shields.io/badge/Download-Extension_ZIP-blue)](https://github.com/engasnm111/universal-bypass/releases/latest)
+
+### Option 1: 2-click install with Tampermonkey (fastest, auto-updates)
+
+1. Install Tampermonkey on [Chrome / Brave / Opera](https://chromewebstore.google.com/detail/tampermonkey/dhdgffkkebhmkfjojejmpbldmpobfkfo) or [Microsoft Edge](https://microsoftedge.microsoft.com/addons/detail/tampermonkey/iikmkjmpaadaobahmlepeloendndfphd).
+2. Click [Install video-ad-skipper.user.js](https://raw.githubusercontent.com/engasnm111/universal-bypass/main/userscript/video-ad-skipper.user.js).
+3. Click **Install** in the Tampermonkey tab. Done.
+
+> On Tampermonkey 5.3+, if scripts do not run, turn on **Developer mode** (`chrome://extensions` or `edge://extensions`) and **Allow User Scripts** in Tampermonkey's extension details.
+
+<details>
+<summary>Manual copy-paste install</summary>
+
+1. Open the Tampermonkey dashboard and create a new script (`+`).
+2. Replace the entire template with the contents of [`userscript/video-ad-skipper.user.js`](userscript/video-ad-skipper.user.js).
+3. Confirm the last line is `})();` and save.
+
+</details>
+
+### Option 2: Browser extension (no Tampermonkey, best iframe coverage)
+
+1. Open [Latest Release](https://github.com/engasnm111/universal-bypass/releases/latest) and click `universal-bypass-extension-vX.Y.Z.zip` to download.
+2. Right-click the ZIP file and click **Extract All** to a permanent folder.
+3. Open `chrome://extensions` (Chrome/Brave) or `edge://extensions` (Edge) and switch **Developer mode** ON.
+4. Click **Load unpacked** and choose the extracted folder containing `manifest.json` (not the `.zip` file). Done.
+
+### Option 3: Android (Chromium 111+ browsers with extension support)
+
+1. Use a mobile browser that supports extensions or Tampermonkey (stock Chrome and Edge on Android do not).
+2. Extract the release `.zip` and click **Load unpacked** in `chrome://extensions` with **Developer mode** ON, or enable **Allow User Scripts** in Tampermonkey 5.3+ and open the 1-click userscript link above.
+3. Note that userscripts cannot match `about:blank` iframes, and some mobile browsers clear unpacked extensions on restart.
+
+**Usage:** No setup or toolbar icon click is needed. Open or refresh a video page and ads, banners, and popups are handled automatically.
+
 ## Features
 
 - Skips pre-roll video ads immediately by stripping ad schedules, mocking VAST/VMAP responses, unlocking disabled countdown buttons, and fast-forwarding short ad clips.
@@ -32,34 +69,6 @@ Browser extension (Manifest V3) and Tampermonkey userscript that skips pre-roll 
 | Banner rails, promo boxes, and static wrappers | Floating left/right/bottom bars, header banner grids, under-player promo boxes, gambling/shortlink banners | Hides known ad containers with CSS and collapses empty ad-only wrappers when every link targets a blocked host and no prose text exists outside the link |
 | Anti-adblock and anti-DevTools walls | `mdpDeBlocker` blur modals, `adsbygoogle.js` probes, `devtoolsDetector` redirects | Locks `mdpDeBlockerDestroyer` to `true`, creates `#mdp-deblocker-ads`, stubs `devtoolsDetector`, spoofs probe requests, and clears modal/blur state |
 | Direct HLS / custom players with zero ads | Main stream loads in a facade or nested iframe with seek/chapter skip buttons | Never hides facade containers and ignores playback controls (`Skip forward`, `Skip back`, `Skip Intro`) and accessibility skip links |
-
-## Installation
-
-### Browser extension (Chrome, Edge, Brave, Opera)
-
-1. Download `universal-bypass-extension-vX.Y.Z.zip` from the [latest release](https://github.com/engasnm111/universal-bypass/releases/latest) and extract it to a permanent folder.
-   - If you cloned the repository instead, use the `extension` folder directly.
-2. Open `chrome://extensions` (or `edge://extensions`).
-3. Enable **Developer mode**.
-4. Click **Load unpacked** and select the folder that contains `manifest.json`.
-   - Select the extracted folder with `manifest.json` at its root, not the `.zip` file itself.
-
-### Tampermonkey / Violentmonkey userscript
-
-- Direct install URL: [video-ad-skipper.user.js](https://raw.githubusercontent.com/engasnm111/universal-bypass/main/userscript/video-ad-skipper.user.js)
-- Manual install:
-  1. Open the Tampermonkey dashboard and create a new script (`+`).
-  2. Replace the entire template with the contents of [`userscript/video-ad-skipper.user.js`](userscript/video-ad-skipper.user.js).
-  3. Confirm the last line is `})();` and save.
-
-The userscript includes `@updateURL` and `@downloadURL` pointing to `main`, so Tampermonkey can check for updates automatically.
-
-### Android
-
-Stock Chrome and Edge on Android do not support loading unpacked extensions. Use a Chromium-based browser with extension or userscript support (Chromium 111 or newer is required for `world: "MAIN"`).
-
-- **As an unpacked extension:** download and extract the release `.zip`, open `chrome://extensions`, enable **Developer mode**, click **Load unpacked**, and pick the extracted folder containing `manifest.json`. Selecting the `.zip` file directly will fail. Some mobile browsers unload temporary unpacked extensions after restart.
-- **Via Tampermonkey (5.3+):** enable **Developer mode** in the browser extension page, enable **Allow User Scripts** in Tampermonkey settings, and install from the direct raw URL or paste the file contents into a new script. Userscripts cannot replicate `match_about_blank`, so the unpacked extension handles nested `about:blank` iframes more reliably.
 
 ## Development and testing
 
