@@ -1,14 +1,14 @@
 // ==UserScript==
 // @name         Universal Video Ad Skipper & Cleaner
 // @namespace    https://github.com/engasnm111/universal-bypass
-// @version      1.7.1
+// @version      1.7.2
 // @description  Auto-skip video ads, bypass anti-adblock walls, block ad-slot fragments and popups, and clean streaming player overlays.
 // @author       engasnm111
 // @icon         https://raw.githubusercontent.com/engasnm111/universal-bypass/main/extension/icons/icon128.png
 // @homepageURL  https://github.com/engasnm111/universal-bypass
 // @supportURL   https://github.com/engasnm111/universal-bypass/issues
-// @downloadURL  https://raw.githubusercontent.com/engasnm111/universal-bypass/main/userscript/video-ad-skipper.user.js
-// @updateURL    https://raw.githubusercontent.com/engasnm111/universal-bypass/main/userscript/video-ad-skipper.user.js
+// @downloadURL  https://github.com/engasnm111/universal-bypass/releases/latest/download/video-ad-skipper.user.js
+// @updateURL    https://github.com/engasnm111/universal-bypass/releases/latest/download/video-ad-skipper.user.js
 // @match        *://*/*
 // @run-at       document-start
 // @grant        none

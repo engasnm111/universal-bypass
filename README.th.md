@@ -12,13 +12,13 @@
 
 ## Quick Use — เริ่มใช้งานแบบเร็ว
 
-[![Install Userscript](https://img.shields.io/badge/Install-Userscript_1--Click-brightgreen)](https://raw.githubusercontent.com/engasnm111/universal-bypass/main/userscript/video-ad-skipper.user.js)
+[![Install Userscript](https://img.shields.io/badge/Install-Userscript_1--Click-brightgreen)](https://github.com/engasnm111/universal-bypass/releases/latest/download/video-ad-skipper.user.js)
 [![Download Extension ZIP](https://img.shields.io/badge/Download-Extension_ZIP-blue)](https://github.com/engasnm111/universal-bypass/releases/latest)
 
-### วิธีที่ 1: ติดตั้ง 2 คลิกผ่าน Tampermonkey (เร็วสุด อัปเดตอัตโนมัติ)
+### วิธีที่ 1: ติดตั้ง 2 คลิกผ่าน Tampermonkey (เร็วสุด อัปเดตอัตโนมัติตาม GitHub Release ล่าสุด)
 
 1. ติดตั้ง Tampermonkey บน [Chrome / Brave / Opera](https://chromewebstore.google.com/detail/tampermonkey/dhdgffkkebhmkfjojejmpbldmpobfkfo) หรือ [Microsoft Edge](https://microsoftedge.microsoft.com/addons/detail/tampermonkey/iikmkjmpaadaobahmlepeloendndfphd)
-2. กดลิงก์ [ติดตั้ง video-ad-skipper.user.js](https://raw.githubusercontent.com/engasnm111/universal-bypass/main/userscript/video-ad-skipper.user.js)
+2. กดลิงก์ [ติดตั้ง video-ad-skipper.user.js](https://github.com/engasnm111/universal-bypass/releases/latest/download/video-ad-skipper.user.js)
 3. กดปุ่ม **Install** ในแท็บ Tampermonkey เสร็จแล้ว
 
 > สำหรับ Tampermonkey 5.3+ หากสคริปต์ไม่ทำงาน ให้เปิด **Developer mode** (`chrome://extensions` หรือ `edge://extensions`) และเปิด **Allow User Scripts** ในหน้ารายละเอียดของส่วนขยาย Tampermonkey

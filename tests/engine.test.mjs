@@ -480,6 +480,9 @@ test('manifest, package.json, userscript version parity and sync', () => {
   assert.equal(manifest.version, pkg.version);
   assert.match(userscript, new RegExp(`^// @version\\s+${manifest.version.replace(/\./g, '\\.')}$`, 'm'));
   assert.match(userscript, /^\/\/ @icon\s+https:\/\/raw\.githubusercontent\.com\//m);
+  const releaseUserscriptUrl = 'https://github.com/engasnm111/universal-bypass/releases/latest/download/video-ad-skipper.user.js';
+  assert.match(userscript, new RegExp(`^// @downloadURL\\s+${releaseUserscriptUrl.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'm'));
+  assert.match(userscript, new RegExp(`^// @updateURL\\s+${releaseUserscriptUrl.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'm'));
   assert.ok(userscript.trimEnd().endsWith('})();'));
 
   const logoPath = path.join(rootDir, 'assets', 'logo.png');

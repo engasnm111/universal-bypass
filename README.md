@@ -12,13 +12,13 @@
 
 ## Quick use
 
-[![Install Userscript](https://img.shields.io/badge/Install-Userscript_1--Click-brightgreen)](https://raw.githubusercontent.com/engasnm111/universal-bypass/main/userscript/video-ad-skipper.user.js)
+[![Install Userscript](https://img.shields.io/badge/Install-Userscript_1--Click-brightgreen)](https://github.com/engasnm111/universal-bypass/releases/latest/download/video-ad-skipper.user.js)
 [![Download Extension ZIP](https://img.shields.io/badge/Download-Extension_ZIP-blue)](https://github.com/engasnm111/universal-bypass/releases/latest)
 
-### Option 1: 2-click install with Tampermonkey (fastest, auto-updates)
+### Option 1: 2-click install with Tampermonkey (fastest, auto-updates on new GitHub Releases)
 
 1. Install Tampermonkey on [Chrome / Brave / Opera](https://chromewebstore.google.com/detail/tampermonkey/dhdgffkkebhmkfjojejmpbldmpobfkfo) or [Microsoft Edge](https://microsoftedge.microsoft.com/addons/detail/tampermonkey/iikmkjmpaadaobahmlepeloendndfphd).
-2. Click [Install video-ad-skipper.user.js](https://raw.githubusercontent.com/engasnm111/universal-bypass/main/userscript/video-ad-skipper.user.js).
+2. Click [Install video-ad-skipper.user.js](https://github.com/engasnm111/universal-bypass/releases/latest/download/video-ad-skipper.user.js).
 3. Click **Install** in the Tampermonkey tab. Done.
 
 > On Tampermonkey 5.3+, if scripts do not run, turn on **Developer mode** (`chrome://extensions` or `edge://extensions`) and **Allow User Scripts** in Tampermonkey's extension details.

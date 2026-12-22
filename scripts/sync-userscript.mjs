@@ -11,7 +11,7 @@ const contentPath = path.join(rootDir, 'extension', 'content.js');
 const userscriptPath = path.join(rootDir, 'userscript', 'video-ad-skipper.user.js');
 
 const REPO_URL = 'https://github.com/engasnm111/universal-bypass';
-const RAW_USERSCRIPT_URL = 'https://raw.githubusercontent.com/engasnm111/universal-bypass/main/userscript/video-ad-skipper.user.js';
+const RELEASE_USERSCRIPT_URL = 'https://github.com/engasnm111/universal-bypass/releases/latest/download/video-ad-skipper.user.js';
 const GUARD_MARKER = '    window.__universalAdSkipperLoaded = true;\n';
 
 function normalizeLf(text) {
@@ -56,8 +56,8 @@ export function buildUserscript() {
     `// @icon         https://raw.githubusercontent.com/engasnm111/universal-bypass/main/extension/icons/icon128.png`,
     `// @homepageURL  ${REPO_URL}`,
     `// @supportURL   ${REPO_URL}/issues`,
-    `// @downloadURL  ${RAW_USERSCRIPT_URL}`,
-    `// @updateURL    ${RAW_USERSCRIPT_URL}`,
+    `// @downloadURL  ${RELEASE_USERSCRIPT_URL}`,
+    `// @updateURL    ${RELEASE_USERSCRIPT_URL}`,
     '// @match        *://*/*',
     '// @run-at       document-start',
     '// @grant        none',
