@@ -117,7 +117,7 @@
                     // ตรวจจับโฆษณาของ Custom Player และระบบ JWPlayer Ads
                     const sources = Array.isArray(config.sources) ? config.sources : (config.file ? [{ file: config.file }] : []);
                     const isAdSource = sources.some(s =>
-                        s && (s.label === 'AD' || (typeof s.file === 'string' && /(googles\.video|Ads_Video|linkads|jsonads|\/ads?\/)/i.test(s.file)))
+                        s && (s.label === 'AD' || (typeof s.file === 'string' && /(googles\.video|cdend\.com|cdnbm168|Ads_Video|linkads|jsonads|\/ads?\/)/i.test(s.file)))
                     );
 
                     if (isAdSource) {
@@ -206,12 +206,17 @@
         'ufa', 'ufabet', 'bet365', 'sbobet', 'casino', 'baccarat', 'pgslot', 'gclub',
         'chokbet', 'huc66', 'huc99', 'lockdown168', 'brazil999', 'sagame', 'sexygame',
         'darkadv', 'linkads', 'jsonads', 'magsrv', 'pemsrv', 'exosrv', 'exdynsrv',
-        'exoclick', 'doubleclick', 'googles'
+        'exoclick', 'doubleclick', 'googles',
+        'lottovip', 'paruay', 'miracle55', 'mammoth88', 'phet168', 'ufaatk',
+        'nekoatk', 'javzaza', 'cdnbm168', 'cdend'
     ];
-    // label สั้น ๆ ที่ต้องตรงทั้งก้อน ไม่งั้นจะไปโดนโดเมนอื่นที่แค่มีคำนี้อยู่ข้างใน
+    // Short labels matched as complete hostname labels to avoid substring false positives
     const AD_HOST_EXACT_LABELS = ['me356', 'we356'];
-    // โดเมนที่สั้นเกินกว่าจะใช้ label เดี่ยว ๆ ได้ (label 't' จะไปโดน t.co ของ Twitter)
-    const AD_HOST_EXACT_HOSTS = ['line.me', 't.ly', 'cutt.ly', 'rebrand.ly', 'ibit.ly', 'sxsx.world'];
+    // Short or exact domains matched by full hostname (so 't.ly' does not match 't.co')
+    const AD_HOST_EXACT_HOSTS = [
+        'line.me', 't.ly', 'cutt.ly', 'rebrand.ly', 'ibit.ly', 'sxsx.world',
+        'c301.cc', 's.gy', '888paruay.com', 'lottovipgo.com', 'xn--365-1kl1e3c8a5a9q.fan'
+    ];
 
     function isAdHost(url) {
         if (typeof url !== 'string' || !url) return false;
@@ -230,17 +235,97 @@
         });
     }
 
-    // ซ่อนลิงก์ที่ชี้ไปเว็บโฆษณา/เว็บพนัน (ทำแทน CSS ที่ใช้ substring ของ href)
+    function isEmptyOrHashHref(href) {
+        return !href || href.charAt(0) === '#';
+    }
+
+    function hasNonAdTextOutside(node) {
+        const stack = [node];
+        while (stack.length > 0) {
+            const current = stack.pop();
+            const children = current.childNodes || current.children || [];
+            for (let i = 0; i < children.length; i++) {
+                const child = children[i];
+                if (child.nodeType === 3) {
+                    if ((child.textContent || child.nodeValue || '').trim().length > 0) {
+                        return true;
+                    }
+                    continue;
+                }
+                if (child.nodeType !== 1) continue;
+                if (child.dataset && child.dataset.universalAdHidden === '1') continue;
+                const tag = (child.tagName || '').toUpperCase();
+                if (tag === 'UL' || tag === 'OL') continue;
+                if (tag === 'BUTTON' && typeof child.matches === 'function' && child.matches('button.terminate-banner, button.close-ad, button.au-ad__x')) {
+                    continue;
+                }
+                stack.push(child);
+            }
+        }
+        return false;
+    }
+
+    function collapseAdWrapper(anchor) {
+        let node = anchor.parentElement;
+        for (let depth = 0; depth < 3 && node; depth++, node = node.parentElement) {
+            if (node === document.body || node === document.documentElement) break;
+            if (node.querySelector && node.querySelector('video, iframe')) break;
+            const isWrapperCandidate =
+                (node.tagName || '').toUpperCase() === 'LI' ||
+                hasAdNameToken(node) ||
+                (typeof node.matches === 'function' && node.matches('.banner, .player-promo-box, .au-ad, [class^="rIdV-"]'));
+            if (!isWrapperCandidate) continue;
+
+            const links = node.querySelectorAll ? Array.from(node.querySelectorAll('a[href]')) : [];
+            const allLinksSafeToCollapse = links.every(link => {
+                const linkHref = link.getAttribute('href') || '';
+                if (isEmptyOrHashHref(linkHref)) return true;
+                return !!(link.dataset && link.dataset.universalAdHidden === '1');
+            });
+            if (!allLinksSafeToCollapse) continue;
+            if (hasNonAdTextOutside(node)) continue;
+
+            if (node.style) {
+                node.style.setProperty('display', 'none', 'important');
+                node.style.setProperty('pointer-events', 'none', 'important');
+            }
+        }
+    }
+
+    // Hide links pointing to ad/gambling hosts and re-apply when reused elements mutate href or display
     function hideAdLinks() {
         document.querySelectorAll('a[href]').forEach(a => {
-            if (a.dataset && a.dataset.universalAdChecked) return;
-            if (a.dataset) a.dataset.universalAdChecked = '1';
             const href = a.getAttribute('href') || '';
-            if (!href || href.charAt(0) === '#') return;
-            if (!isAdHost(href)) return;
-            a.style.setProperty('display', 'none', 'important');
-            a.style.setProperty('pointer-events', 'none', 'important');
+            const prevHref = a.dataset ? a.dataset.universalAdHref : undefined;
+            const wasHidden = !!(a.dataset && a.dataset.universalAdHidden === '1');
+
+            if (prevHref === href) {
+                if (wasHidden && a.style && a.style.display !== 'none') {
+                    a.style.setProperty('display', 'none', 'important');
+                    a.style.setProperty('pointer-events', 'none', 'important');
+                    collapseAdWrapper(a);
+                }
+                return;
+            }
+
+            if (a.dataset) a.dataset.universalAdHref = href;
+            if (isEmptyOrHashHref(href) || !isAdHost(href)) {
+                if (a.dataset) delete a.dataset.universalAdHidden;
+                return;
+            }
+
+            if (a.dataset) a.dataset.universalAdHidden = '1';
+            if (a.style) {
+                a.style.setProperty('display', 'none', 'important');
+                a.style.setProperty('pointer-events', 'none', 'important');
+            }
+            collapseAdWrapper(a);
         });
+    }
+
+    function isAdFragmentEndpoint(url) {
+        if (!url || typeof url !== 'string') return false;
+        return /\/ads\/player-[a-z0-9_-]+\.html(\?|$)/i.test(url);
     }
 
     function isVideoAdEndpoint(url) {
@@ -291,6 +376,12 @@
                     headers: { 'Content-Type': 'application/javascript' }
                 });
             }
+            if (isAdFragmentEndpoint(url)) {
+                return new Response('', {
+                    status: 200,
+                    headers: { 'Content-Type': 'text/html; charset=utf-8' }
+                });
+            }
             if (isVastAdEndpoint(url)) {
                 return new Response('<VAST version="3.0"></VAST>', {
                     status: 200,
@@ -314,6 +405,8 @@
             this._mockAdType = null;
             if (isAntiAdblockProbe(urlStr, { method })) {
                 this._mockAdType = 'probe';
+            } else if (isAdFragmentEndpoint(urlStr)) {
+                this._mockAdType = 'html';
             } else if (isVastAdEndpoint(urlStr)) {
                 this._mockAdType = 'vast';
             } else if (isVideoAdEndpoint(urlStr)) {
@@ -329,7 +422,8 @@
                 // Document (หรือ JSON) จะ parse ไม่ได้แล้วเล่นโฆษณาต่อแทนที่จะข้าม
                 const responseType = this.responseType || '';
                 const isVast = this._mockAdType === 'vast';
-                const mockText = this._mockAdType === 'probe'
+                const isHtml = this._mockAdType === 'html';
+                const mockText = (this._mockAdType === 'probe' || isHtml)
                     ? ''
                     : (isVast ? '<VAST version="3.0"></VAST>' : '{}');
 
@@ -344,15 +438,17 @@
                 } else if (responseType === 'document') {
                     mockResponse = null;
                     try {
-                        mockResponse = new DOMParser().parseFromString(
-                            mockText || '<VAST version="3.0"></VAST>', 'text/xml'
-                        );
+                        mockResponse = isHtml
+                            ? new DOMParser().parseFromString('<!doctype html><html><body></body></html>', 'text/html')
+                            : new DOMParser().parseFromString(
+                                mockText || '<VAST version="3.0"></VAST>', 'text/xml'
+                            );
                     } catch (e) { }
                 }
 
                 const contentType = this._mockAdType === 'probe'
                     ? 'application/javascript'
-                    : (isVast ? 'application/xml' : 'application/json');
+                    : (isHtml ? 'text/html; charset=utf-8' : (isVast ? 'application/xml' : 'application/json'));
 
                 Object.defineProperty(this, 'readyState', { configurable: true, get: () => 4 });
                 Object.defineProperty(this, 'status', { configurable: true, get: () => 200 });
@@ -487,7 +583,8 @@
     // ใน <video> ตัวเดียวกับคลิป แล้วคอนเทนเนอร์ไม่มีชื่อบอกว่าเป็นโฆษณาเลย
     const AD_SOURCE_TOKENS = [
         'vast', 'vmap', 'preroll', 'pre-roll', 'midroll', 'adbreak', 'adserver',
-        'exoclick', 'exdynsrv', 'exosrv', 'pemsrv', 'magsrv', 'doubleclick'
+        'exoclick', 'exdynsrv', 'exosrv', 'pemsrv', 'magsrv', 'doubleclick',
+        'googles.video', 'cdend.com', 'cdnbm168', 'ads_video', 'linkads', 'jsonads'
     ];
     const AD_SOURCE_PATH_RE = /(^|\/)ads?\//;
     const AD_SOURCE_NAME_RE = /[\/_.-]ads?(\.|\/|_|-)/;
@@ -520,18 +617,92 @@
         return false;
     }
 
+    const SKIP_NON_AD_RE = /skip\s*(to)?\s*(content|main|navigation|nav|search|footer)|skip[-_\s]*(back|backward|forward|rewind|ahead|next|prev|previous|sec|second|10|15|30|intro|outro|recap|credits|opening|ending|chapter|episode|track)|(back|backward|forward|rewind|seek|next|prev|previous|intro|outro|recap|credits)[-_\s]*skip/i;
+    const INTERSTITIAL_CLOSE_RE = /^(ปิดและดูหนัง|ปิดโฆษณา|ปิดและเล่น|เข้าสู่ตัวเล่น|Close\s+and\s+Watch|Close\s+Ad)/i;
+
     let _textScanTick = 0;
+    let _quickRecheckTimer = null;
+
+    function scheduleQuickRecheck() {
+        if (_quickRecheckTimer !== null) return;
+        _quickRecheckTimer = setTimeout(() => {
+            _quickRecheckTimer = null;
+            checkAndBypassAds();
+        }, 80);
+    }
+
+    function clickControl(btn) {
+        if (!btn) return false;
+        try {
+            if ((btn.hasAttribute && btn.hasAttribute('disabled')) || btn.disabled) {
+                btn.disabled = false;
+                if (btn.removeAttribute) btn.removeAttribute('disabled');
+            }
+            if (btn.style) {
+                btn.style.pointerEvents = 'auto';
+                btn.style.cursor = 'pointer';
+            }
+            btn.click();
+            return true;
+        } catch (e) {
+            return false;
+        }
+    }
+
+    function isSafeSkipControl(el) {
+        if (!el || !isElementVisible(el)) return false;
+        if (el.querySelector && el.querySelector('video, iframe')) return false;
+        if ((el.tagName || '').toUpperCase() === 'A') {
+            const href = (el.getAttribute && el.getAttribute('href')) || '';
+            if (href.charAt(0) === '#') return false;
+        }
+        const className = typeof el.className === 'string'
+            ? el.className
+            : (el.getAttribute ? (el.getAttribute('class') || '') : '');
+        const ariaLabel = (el.getAttribute && el.getAttribute('aria-label')) || '';
+        const title = (el.getAttribute && el.getAttribute('title')) || '';
+        const text = (el.textContent || '').trim();
+        const metadata = `${el.id || ''} ${className} ${ariaLabel} ${title} ${text}`;
+        return !SKIP_NON_AD_RE.test(metadata);
+    }
+
+    function bypassPreVideoAdInterstitials() {
+        let clicked = false;
+        const banners = document.getElementById('banners');
+        if (banners && isElementVisible(banners)) {
+            banners.querySelectorAll('button, [role="button"]').forEach(btn => {
+                if (!isElementVisible(btn)) return;
+                const text = (btn.textContent || '').trim();
+                if (text.length > 0 && text.length <= 40 && INTERSTITIAL_CLOSE_RE.test(text)) {
+                    if (clickControl(btn)) clicked = true;
+                }
+            });
+        }
+
+        document.querySelectorAll('button.au-ad__x, button.terminate-banner').forEach(btn => {
+            if (isElementVisible(btn) && clickControl(btn)) {
+                clicked = true;
+            }
+        });
+
+        return clicked;
+    }
 
     function checkAndBypassAds() {
-        // --- 0. ล้างหน้าต่างแจ้งเตือน Anti-Adblock และเอฟเฟกต์เบลอหน้าจอ ---
+        // --- 0. Clean anti-adblock overlays and blur states ---
         cleanupAntiAdblockOverlays();
 
-        // --- 0.2 ซ่อนลิงก์ที่ชี้ไปเว็บโฆษณา/เว็บพนัน (ตรวจที่ hostname) ---
+        // --- 0.2 Hide links pointing to ad/gambling hosts ---
         hideAdLinks();
 
-        // ไม่มี <video> ในเอกสารนี้ = ไม่มีวิดีโอให้ข้าม ทุกอย่างที่เหลือ (กดปุ่ม,
-        // ลบ overlay) คือการไปยุ่งกับ UI ของเว็บปกติล้วน ๆ (เช่นเมนู/ปุ่มของ GitHub)
-        if (!document.querySelector('video')) return;
+        // --- 0.3 Dismiss pre-video ad interstitials and banner close controls ---
+        let acted = bypassPreVideoAdInterstitials();
+
+        // Skip overlay removal and player button clicking when this document has no <video>
+        if (!document.querySelector('video')) {
+            if (acted) scheduleQuickRecheck();
+            return;
+        }
 
         // --- A. ปลดล็อก Preroll Gate ที่มี #first-gate และ #main-video-container ---
         const mainContainer = document.getElementById('main-video-container');
@@ -568,8 +739,9 @@
             }
         });
 
-        // --- C. ตรวจจับและกดปุ่มข้ามโฆษณาเฉพาะตอนที่แสดงผลอยู่บนหน้าจอเท่านั้น (isElementVisible) ---
+        // --- C. Click visible ad skip buttons ---
         const skipSelectors = [
+            'button#skip',
             '#skipAdBtn',
             '#skip_btn',
             '#skip-ads-btn',
@@ -586,63 +758,50 @@
         for (const selector of skipSelectors) {
             const btns = document.querySelectorAll(selector);
             btns.forEach(btn => {
-                if (btn && isElementVisible(btn)) {
-                    if (btn.hasAttribute('disabled') || btn.disabled) {
-                        btn.disabled = false;
-                        btn.removeAttribute('disabled');
-                    }
-                    btn.style.pointerEvents = 'auto';
-                    btn.style.cursor = 'pointer';
-                    try { btn.click(); } catch (e) { }
+                if (isSafeSkipControl(btn) && clickControl(btn)) {
+                    acted = true;
                 }
             });
         }
 
-        // ค้นหาปุ่มข้ามโฆษณาจากข้อความ (ทำทุก ~1 วินาที เพราะ getComputedStyle/innerText
-        // บนทุกปุ่มในทุกเฟรมทุก 350ms ทำให้เกิด layout thrash บนมือถือ)
+        // Throttled text and attribute scan (~1s) to avoid layout churn on mobile
         if (++_textScanTick % 3 === 0) {
             const allButtons = document.querySelectorAll('button, div[role="button"], a.btn');
             allButtons.forEach(btn => {
                 const text = (btn.textContent || '').trim();
-                if (/^(ข้ามโฆษณา|ข้าม|กดข้าม|Skip Ad|Skip|Close Ad)/i.test(text) && isElementVisible(btn)) {
-                    btn.disabled = false;
-                    btn.removeAttribute('disabled');
-                    btn.style.pointerEvents = 'auto';
-                    try { btn.click(); } catch (e) { }
+                if (text.length > 0 && text.length <= 40 && /^(ข้ามโฆษณา|ข้ามได้ใน|ข้าม|กดข้าม|Skip\s+Ad|Skip|Close\s+Ad)/i.test(text) && isSafeSkipControl(btn)) {
+                    if (clickControl(btn)) acted = true;
                 }
             });
 
-            // ปุ่มข้ามแบบไอคอน/ไม่มีข้อความ: ตรวจจาก class/id/aria แทนการ hardcode ต่อเว็บ
+            // Icon-only skip controls detected by class/id/aria/title
             const skipLike = document.querySelectorAll(
                 '[class*="skip" i], [id*="skip" i], [aria-label*="skip" i], [title*="skip" i]'
             );
             skipLike.forEach(btn => {
-                if (!isElementVisible(btn)) return;
-                if (btn.tagName === 'A') {
-                    const href = btn.getAttribute('href') || '';
-                    if (href.startsWith('#')) return; // skip-link เพื่อ accessibility ไม่ใช่โฆษณา
+                if (isSafeSkipControl(btn) && clickControl(btn)) {
+                    acted = true;
                 }
-                const label = `${btn.getAttribute('aria-label') || ''} ${btn.getAttribute('title') || ''} ${btn.textContent || ''}`;
-                if (/skip\s*(to)?\s*(content|main|navigation|search)/i.test(label)) return;
-                if (btn.hasAttribute('disabled') || btn.disabled) {
-                    btn.disabled = false;
-                    btn.removeAttribute('disabled');
-                }
-                btn.style.pointerEvents = 'auto';
-                try { btn.click(); } catch (e) { }
             });
         }
 
-        // --- D. เร่งความเร็วคลิปโฆษณาที่กำลังเล่นอยู่ ---
+        // --- D. Fast-forward active ad videos ---
         const videos = document.querySelectorAll('video');
         videos.forEach(v => {
             if (!looksLikeAdVideo(v)) return;
             try {
+                const hasFiniteDuration = Number.isFinite(v.duration) && v.duration > 0;
+                const needsAction = !v.muted || v.playbackRate !== 16.0 || (hasFiniteDuration && v.currentTime < v.duration);
                 v.muted = true;
                 v.playbackRate = 16.0;
-                v.currentTime = v.duration;
+                if (hasFiniteDuration) {
+                    v.currentTime = v.duration;
+                }
+                if (needsAction) acted = true;
             } catch (e) { }
         });
+
+        if (acted) scheduleQuickRecheck();
     }
 
     // รันตรวจจับทุก 350ms

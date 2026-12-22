@@ -17,3 +17,7 @@ scratch/
 thoughts/
 *.crx
 *.pem
+
+# Local analysis & build outputs
+.codegraph/
+dist/

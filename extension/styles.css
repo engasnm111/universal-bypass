@@ -78,7 +78,28 @@ div.img01 > a[target="_blank"],
 .rdads-slider-bottom,
 #slider-r,
 #slider-l,
-#spin-r {
+#spin-r,
+
+/* --- 8. Dynamic player ad slots, floating banner rails & static banner wrappers --- */
+.au-ad[data-ad],
+[class*="au-ad--player"],
+.banner.baner-left,
+.banner.baner-center,
+.banner.banner-content-center,
+.banner.banner-f-left-1,
+.banner.banner-f-right-1,
+.banner.banner-float,
+.sidebar-banner-left,
+.sidebar-banner-right,
+.player-promo-box,
+.ad-float-bottom,
+.ad-float-left1,
+.ad-float-left2,
+.ad-float-right1,
+.ad-float-right2,
+.main-banner:has(> .banner.baner-left),
+.main-banner:has(> .banner.baner-center),
+div[class^="rIdV-"] {
     display: none !important;
     visibility: hidden !important;
     height: 0 !important;

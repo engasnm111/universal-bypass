@@ -1,127 +1,113 @@
 # Universal Video Ad Skipper & Cleaner
 
-<p align="center">
-  <b>ส่วนขยายและสคริปต์บล็อก/ข้ามโฆษณาวิดีโออัตโนมัติ สำหรับเว็บดูหนัง อนิเมะ คลิป และสตรีมมิ่ง</b><br>
-  โหลดคลิปหลักทันที 0 วินาที | ตัดโฆษณา Pre-roll หลายตัวซ้อน | ซ่อนป้ายแบนเนอร์กวนใจ | บล็อกป๊อปอัปเว็บพนัน
-</p>
+**English** | [ภาษาไทย](README.th.md)
 
----
+[![CI](https://github.com/engasnm111/universal-bypass/actions/workflows/ci.yml/badge.svg)](https://github.com/engasnm111/universal-bypass/actions/workflows/ci.yml)
+[![Latest Release](https://img.shields.io/github/v/release/engasnm111/universal-bypass)](https://github.com/engasnm111/universal-bypass/releases/latest)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-## ✨ คุณสมบัติเด่น (Features)
+Browser extension (Manifest V3) and Tampermonkey userscript that skips pre-roll video ads, bypasses anti-adblock walls, intercepts ad-slot fragments and VAST requests, hides gambling banners, and blocks popups on streaming sites.
 
-- ⚡ **ข้ามโฆษณาในตัวเล่นวิดีโอ 0 วินาที:** ไม่ต้องรอเลขนับถอยหลัง สลับเข้าสู่วิดีโอหลักทันที (รองรับเครื่องเล่นวิดีโอสตรีมมิ่งยอดนิยมทุกรูปแบบ)
-- 🛡️ **เจาะลึกผ่าน iframe ทุกระดับ (`all_frames`):** ทำงานได้สมบูรณ์แม้ตัวเล่นจะถูกฝังซ้อน iframe หลายชั้น
-- 🎯 **ปลดล็อกระบบ Preroll Gate และ Click-Jacking Overlay:** บายพาสหน้าต่างครอบก่อนดูคลิปและเลเยอร์โปร่งใสดักคลิกทุกรูปแบบ
-- 🔓 **บายพาสระบบตรวจจับตัวบล็อกโฆษณา (Anti-Adblock Bypass):** หลบเลี่ยงหน้าต่างบังคับปิด AdBlock, ปลอมแปลงผลตรวจสอบสคริปต์โฆษณา และลบเอฟเฟกต์เบลอหน้าจอให้อัตโนมัติ
-- 🧹 **ลบแบนเนอร์รอบตัวเล่น (Clean UI):** ซ่อนปุ่มกระพริบ ป๊อปอัปหน้าต่างลอย, ป้ายโฆษณาแนวตั้งซ้าย-ขวา, และแบนเนอร์ภาพเว็บพนันรอบเว็บ
-- 🚫 **บล็อกป๊อปอัป / ดักคลิก (Anti-Popup):** ป้องกันการแอบเปิดหน้าต่างเว็บพนันหรือลิงก์แปลกปลอมในแท็บใหม่เมื่อกดที่ตัวเล่นวิดีโอ
-- 📦 **เลือกติดตั้งได้ 2 รูปแบบ:** ติดตั้งเป็น **Browser Extension (Manifest V3)** โดยตรง หรือติดตั้งผ่าน **Tampermonkey Userscript**
+## Features
 
----
+- Skips pre-roll video ads immediately by stripping ad schedules, mocking VAST/VMAP responses, unlocking disabled countdown buttons, and fast-forwarding short ad clips.
+- Runs in the `MAIN` world across nested iframes (`all_frames: true` and `match_about_blank: true` in the extension) at `document_start`.
+- Bypasses pre-video banner interstitial modals and closes floating banner controls before the `<video>` element mounts.
+- Intercepts dynamic HTML ad-slot fragments (`/ads/player-*.html`), VAST/VMAP endpoints, JSON ad endpoints, and anti-adblock probe scripts with empty `200 OK` responses in both `fetch` and `XMLHttpRequest`.
+- Bypasses DeBlocker-style anti-adblock walls by locking detector flags, inserting the expected bait element, neutralizing DevTools detector globals, and removing modal/blur classes.
+- Hides banner rails, promo boxes, floating side/bottom ad bars, and static banner wrappers while leaving player facade elements intact.
+- Matches ad and shortlink targets by hostname instead of URL substrings, re-checks reused overlay anchors when `href` or `display` changes, and blocks matching `window.open` popups.
+- Leaves pages without `<video>` untouched during skip-button scanning and skips accessibility links (`Skip to content`) and media seek/chapter controls (`Skip forward`, `Skip backward`, `Skip Intro`).
+- Ships both a Manifest V3 extension and a synchronized Tampermonkey userscript built from the same source files.
 
-## 🌐 ระบบตัวเล่นและแพลตฟอร์มที่รองรับ (Supported Player Systems)
+## Supported player and ad patterns
 
-| ระบบเครื่องเล่น / รูปแบบระบบ | รูปแบบโฆษณา | วิธีการจัดการของส่วนขยาย |
+| Pattern | Typical ad behavior | How this project handles it |
 | :--- | :--- | :--- |
-| **Custom Player (ระบบโฆษณาหลายตัวซ้อน)** | โฆษณาวิดีโอสปอนเซอร์หลายตัวซ้อน, เลเยอร์ดักคลิกโปร่งใส, ปุ่มนับเวลาถอยหลัง, ป๊อปอัปบังหน้าจอ | Hook เข้าที่ตัวเล่น สั่งข้ามคิวโฆษณาทั้งหมดทันทีใน 0 วินาที เข้าสู่ iframe คลิปจริงโดยตรง พร้อมลบเลเยอร์ดักคลิก |
-| **JWPlayer VAST / Preroll System** | โฆษณา VAST XML, ป้ายแบนเนอร์คั่นก่อนเล่น, Ad Schedule | Hook ลบ `config.advertising`, `config.adschedule` ออกตั้งแต่ต้นทาง และดักจับเหตุการณ์ `adPlay` สั่ง `skipAd()` อัตโนมัติ |
-| **API-based Ad Stream Player** | วิดีโอโฆษณาคั่นคลิป, ปุ่มนับเวลา, ป้ายโฆษณาแทรก | ดักจับ API Endpoint โฆษณา ทำให้ตัวเล่นข้ามไปเล่นคลิปหลักทันที |
-| **Playlist-based Preroll Player** | โฆษณา Playlist คั่นก่อนเล่นคลิปหลัก, ป้ายแบนเนอร์ปิดตัวเล่น | Hook ค่าคอนฟิกตัวเล่น ตัดคิวเพลย์ลิสต์โฆษณาตั้งแต่โหลดหน้าเว็บ |
-| **Preroll Gate & Overlay Protection System** | ป้ายปิดกั้นตัวเล่น, หน้ากากครอบดักคลิก, วิดีโอสปอนเซอร์ก่อนดู | ปิดการแสดงผล Gate ทันที และบังคับแสดงตัวเล่นหลักโดยอัตโนมัติ |
-| **ระบบป้องกัน AdBlock / Anti-DevTools (DeBlocker Wall)** | หน้าต่างแจ้งเตือนบังคับปิด AdBlock, หน้าจอเบลอ, ล็อกคลิกขวา/ปุ่มลัด, ป๊อปอัปตอนหยุดเล่นวิดีโอ | ล็อกแฟล็กปิดระบบตรวจจับ, สร้าง Bait Element หลอก, จำลองคำตอบ `200 OK` ให้ Probe ตรวจสอบโฆษณา และล้างโมดัล/เบลอทันที |
-| **เครื่องเล่นวิดีโอทั่วไป (HTML5 / Fluid / Dood / Web Video)** | โฆษณานับถอยหลัง, ปุ่ม "ข้ามโฆษณา / Skip Ad" | ตรวจจับปุ่มข้ามทันทีที่โผล่มา และเร่งความเร็วคลิปโฆษณา 16x ไปยังวินาทีสุดท้าย |
+| Multi-clip pre-roll playlist wrappers | Banner interstitial modal, sequential sponsor MP4 clips, reused click-jacking overlay (`#click`), disabled countdown button (`#skip`) | Closes `#banners` interstitials before `<video>` mounts, re-hides mutated overlay links, clears `disabled` on `#skip`, fast-forwards ad clips, and schedules an 80ms recheck |
+| JWPlayer VAST and preroll setups | `advertising`, `adschedule`, and `schedule` config blocks, VAST XML tags, `adPlay` events | Wraps `window.jwplayer` with a `Proxy`, strips ad configs during `setup()`, triggers `complete` on ad sources, and calls `skipAd()` on ad events |
+| Protocol-based VAST / VMAP players | Requests containing VAST/VMAP/ad-tag path segments or query keys | Responds with empty `<VAST version="3.0"></VAST>` XML or parsed `Document` based on `responseType` while leaving `arraybuffer` and `blob` untouched |
+| Dynamic HTML ad-slot loaders | `fetch` or XHR requests to `/ads/player-*.html` that populate header, footer, side, or under-player banner grids | Returns empty `200 OK` `text/html` responses so page loaders remove empty slots, backed by CSS hiding rules |
+| JSON API ad endpoints and preroll flags | Pre-playlist global flag and known video ad API endpoints | Locks `PLAYER_PRE_PLAYLIST_ENABLED` to `false` and returns empty `{}` JSON responses for matching endpoints |
+| Banner rails, promo boxes, and static wrappers | Floating left/right/bottom bars, header banner grids, under-player promo boxes, gambling/shortlink banners | Hides known ad containers with CSS and collapses empty ad-only wrappers when every link targets a blocked host and no prose text exists outside the link |
+| Anti-adblock and anti-DevTools walls | `mdpDeBlocker` blur modals, `adsbygoogle.js` probes, `devtoolsDetector` redirects | Locks `mdpDeBlockerDestroyer` to `true`, creates `#mdp-deblocker-ads`, stubs `devtoolsDetector`, spoofs probe requests, and clears modal/blur state |
+| Direct HLS / custom players with zero ads | Main stream loads in a facade or nested iframe with seek/chapter skip buttons | Never hides facade containers and ignores playback controls (`Skip forward`, `Skip back`, `Skip Intro`) and accessibility skip links |
 
----
+## Installation
 
-## 🚀 วิธีการติดตั้ง (Installation)
+### Browser extension (Chrome, Edge, Brave, Opera)
 
-### วิธีที่ 1: ติดตั้งเป็น Browser Extension (แนะนำ - ไม่ต้องใช้ Tampermonkey)
+1. Download `universal-bypass-extension-vX.Y.Z.zip` from the [latest release](https://github.com/engasnm111/universal-bypass/releases/latest) and extract it to a permanent folder.
+   - If you cloned the repository instead, use the `extension` folder directly.
+2. Open `chrome://extensions` (or `edge://extensions`).
+3. Enable **Developer mode**.
+4. Click **Load unpacked** and select the folder that contains `manifest.json`.
+   - Select the extracted folder with `manifest.json` at its root, not the `.zip` file itself.
 
-รองรับ **Google Chrome**, **Microsoft Edge**, **Brave**, **Opera** และเบราว์เซอร์ Chromium ทั้งหมด:
+### Tampermonkey / Violentmonkey userscript
 
-1. Clone หรือเปิดโฟลเดอร์โปรเจกต์นี้ในเครื่องของคุณ
-2. เปิดเบราว์เซอร์แล้วไปที่หน้าจัดการส่วนขยาย:
-   - **Chrome / Brave:** พิมพ์ `chrome://extensions` ในช่อง URL
-   - **Edge:** พิมพ์ `edge://extensions` ในช่อง URL
-3. เปิดสวิตช์ **"โหมดนักพัฒนา" (Developer mode)** ที่มุมบนขวา
-4. กดที่ปุ่ม **"โหลดส่วนขยายที่แยกไฟล์แล้ว" (Load unpacked)** ที่มุมซ้ายบน
-5. เลือกโฟลเดอร์ **`extension`** ที่อยู่ภายในโปรเจกต์นี้
-6. เสร็จสิ้น! ส่วนขยายจะเริ่มทำงานโดยอัตโนมัติบนทุกเว็บไซต์ที่รองรับ
+- Direct install URL: [video-ad-skipper.user.js](https://raw.githubusercontent.com/engasnm111/universal-bypass/main/userscript/video-ad-skipper.user.js)
+- Manual install:
+  1. Open the Tampermonkey dashboard and create a new script (`+`).
+  2. Replace the entire template with the contents of [`userscript/video-ad-skipper.user.js`](userscript/video-ad-skipper.user.js).
+  3. Confirm the last line is `})();` and save.
 
----
+The userscript includes `@updateURL` and `@downloadURL` pointing to `main`, so Tampermonkey can check for updates automatically.
 
-### วิธีที่ 2: ติดตั้งผ่าน Tampermonkey (Userscript)
+### Android
 
-หากคุณติดตั้งส่วนขยาย **Tampermonkey** หรือ **Violentmonkey** อยู่แล้ว:
+Stock Chrome and Edge on Android do not support loading unpacked extensions. Use a Chromium-based browser with extension or userscript support (Chromium 111 or newer is required for `world: "MAIN"`).
 
-1. เปิด **Dashboard** ของ Tampermonkey
-2. กดแท็บ **`+` (สร้างสคริปต์ใหม่)**
-3. คัดลอกโค้ดทั้งหมดจากไฟล์ [`userscript/video-ad-skipper.user.js`](userscript/video-ad-skipper.user.js) ไปวางแทนที่
-4. กด **Ctrl + S** เพื่อบันทึก
+- **As an unpacked extension:** download and extract the release `.zip`, open `chrome://extensions`, enable **Developer mode**, click **Load unpacked**, and pick the extracted folder containing `manifest.json`. Selecting the `.zip` file directly will fail. Some mobile browsers unload temporary unpacked extensions after restart.
+- **Via Tampermonkey (5.3+):** enable **Developer mode** in the browser extension page, enable **Allow User Scripts** in Tampermonkey settings, and install from the direct raw URL or paste the file contents into a new script. Userscripts cannot replicate `match_about_blank`, so the unpacked extension handles nested `about:blank` iframes more reliably.
 
----
+## Development and testing
 
-### วิธีที่ 3: ติดตั้งบนมือถือ (Android)
+Requires Node.js 22+ (no external npm dependencies).
 
-Chrome และ Edge รุ่นปกติบน Android **ไม่รองรับ** การโหลดส่วนขยายจากโฟลเดอร์ (`Load unpacked`) ให้ใช้เบราว์เซอร์ที่รองรับจริง เช่น **Titanium Browser**, Vivaldi, Yandex หรือ Quetta
+```bash
+npm run sync        # Regenerate userscript/video-ad-skipper.user.js from extension/
+npm run check:sync  # Fail if extension/ and userscript/ are out of sync
+npm test            # Run unit and simulated DOM tests for both extension and userscript
+npm run verify      # Run check:sync and test
+npm run package     # Build dist/ zip, userscript copy, and SHA256SUMS.txt
+```
 
-#### ก. โหลดเป็นส่วนขยาย (แนะนำ ถ้าเบราว์เซอร์รองรับ)
+GitHub Actions runs `check:sync`, `test`, `package`, and `unzip -t` on pushes and pull requests to `dev` and `main`. Pushing a `vX.Y.Z` tag that matches `extension/manifest.json` triggers the release workflow to publish the extension zip, userscript, and checksum file.
 
-1. ดาวน์โหลด repo ทั้งหมดเป็นไฟล์ ZIP แล้วแตกออกมา
-2. ต้องเลือกโฟลเดอร์ **`extension`** (โฟลเดอร์ที่มี `manifest.json`, `content.js`, `styles.css` และ `icons/` อยู่ข้างใน) ไม่ใช่โฟลเดอร์แม่ `universal-bypass`
-3. เปิด `chrome://extensions` → เปิด **โหมดนักพัฒนาซอฟต์แวร์ (Developer mode)**
-4. กด **โหลดส่วนขยายที่แตกไฟล์แล้ว (Load unpacked)** → เลือก **โฟลเดอร์** `extension`
-5. เปิดหน้าเว็บใหม่ ส่วนขยายจะทำงานทันที
-
-> ⚠️ การเลือก **ไฟล์ `.zip` โดยตรงจะไม่ทำงาน** (กดแล้วเงียบ ไม่มีอะไรเกิดขึ้น) ต้องแตกไฟล์ก่อนแล้วเลือกโฟลเดอร์
-> ⚠️ บางเบราว์เซอร์ (เช่น Titanium) ทำส่วนขยายที่โหลดแบบ unpacked เป็นการชั่วคราว — ปิดเบราว์เซอร์แล้วอาจต้องโหลดใหม่
-> ⚠️ ต้องใช้ Chromium 111 ขึ้นไป เพราะ `content_scripts` ใช้ `world: "MAIN"` (เช็คได้ที่ `chrome://version`)
-
-#### ข. ผ่าน Tampermonkey (เฉพาะเบราว์เซอร์ที่มี Tampermonkey)
-
-1. ติดตั้ง Tampermonkey ให้เรียบร้อยก่อน
-2. **เปิดโหมดนักพัฒนา** (`chrome://extensions` หรือ `edge://extensions`) และในหน้าตั้งค่าของ Tampermonkey เปิดสวิตช์ **Allow User Scripts** — Tampermonkey 5.3 ขึ้นไปต้องเปิดทั้งสองอย่าง ไม่อย่างนั้นสคริปต์จะไม่ทำงาน
-3. สร้างสคริปต์ใหม่ (`+`) → **ลบโค้ดตัวอย่างให้หมด** → วางเนื้อหาทั้งไฟล์ [`userscript/video-ad-skipper.user.js`](userscript/video-ad-skipper.user.js) → บันทึก
-   - ต้องวางเป็น **ข้อความ** ไม่ใช่เลือกไฟล์ไปวาง
-   - ตรวจว่าบรรทัดสุดท้ายของสคริปต์คือ `})();`
-4. ถ้าเบราว์เซอร์รองรับการติดตั้งจาก URL ให้ใช้ลิงก์ raw ของไฟล์นั้น (repo ต้องเป็น public ก่อน)
-
-> ข้อจำกัด: userscript แทน `match_about_blank` ของส่วนขยายไม่ได้ ถ้าตัวเล่นถูกฝังใน iframe ที่เป็น `about:blank` การข้ามโฆษณาจะไม่ครบ ส่วนขยายจึงยังเป็นตัวเลือกที่เสถียรกว่า
-
----
-
-## 📁 โครงสร้างโปรเจกต์ (Project Structure)
+## Project structure
 
 ```text
 universal-bypass/
-├── extension/                       # ไฟล์ส่วนขยายสำหรับเบราว์เซอร์ (Manifest V3)
-│   ├── manifest.json                # กำหนดค่า Extension (Manifest V3)
-│   ├── content.js                   # สคริปต์หลักที่รันใน MAIN World เพื่อดักโฆษณา
-│   ├── styles.css                   # สไตล์ชีตสำหรับซ่อนแบนเนอร์และเลเยอร์โฆษณา
-│   └── icons/                       # ไอคอนส่วนขยาย (16x16, 48x48, 128x128)
-│       ├── icon16.png
-│       ├── icon48.png
-│       └── icon128.png
-├── userscript/                      # สคริปต์สำหรับ Tampermonkey
-│   └── video-ad-skipper.user.js     # Userscript ตัวเต็มพร้อม Metadata
-├── .gitignore
-├── LICENSE                          # สิทธิ์การใช้งานแบบ MIT
-└── README.md                        # เอกสารแนะนำการใช้งาน
+├── .github/workflows/
+│   ├── ci.yml                       # Sync check, tests, and zip verification
+│   └── release.yml                  # Automated GitHub Release publishing on v*.*.* tags
+├── extension/                       # Manifest V3 browser extension
+│   ├── manifest.json                # Extension manifest (all_frames, MAIN world)
+│   ├── content.js                   # Core bypass, interception, and cleanup logic
+│   ├── styles.css                   # CSS hiding rules for ad overlays and banners
+│   └── icons/                       # Extension icons (16, 48, 128)
+├── scripts/
+│   ├── sync-userscript.mjs          # Builds userscript from extension sources
+│   └── package-extension.mjs        # Builds reproducible zip and SHA256SUMS.txt
+├── tests/
+│   └── engine.test.mjs              # Unit, network mock, DOM simulation, and packaging tests
+├── userscript/
+│   └── video-ad-skipper.user.js     # Generated standalone userscript
+├── package.json                     # Zero-dependency npm scripts
+├── LICENSE                          # MIT License
+├── README.md                        # English documentation (default)
+└── README.th.md                     # Thai documentation
 ```
 
----
+## How it works
 
-## 🛠️ รายละเอียดการทำงานเชิงเทคนิค (How It Works)
+1. **Early `MAIN` world injection:** Both `styles.css` and `content.js` run at `document_start` inside the page JavaScript context and all frames before player scripts initialize.
+2. **Global hooks:** Locks `mdpDeBlockerDestroyer` and `PLAYER_PRE_PLAYLIST_ENABLED`, stubs `devtoolsDetector`, creates the `#mdp-deblocker-ads` bait element, and wraps `window.jwplayer` via `Proxy`.
+3. **Network neutralization:** Patches `window.fetch` and `XMLHttpRequest` to return empty `200 OK` responses for ad-slot HTML fragments, anti-adblock probes, VAST/VMAP tags, and known video ad APIs with `responseType`-aware bodies.
+4. **Pre-video and active-video cleanup:** Dismisses `#banners` interstitial modals and banner close buttons even before `<video>` appears, re-evaluates reused overlay links when `href` or `display` changes, collapses ad-only wrappers safely, clicks non-seek skip buttons, and fast-forwards finite-duration ad videos.
+5. **Hostname-scoped popup blocking:** Intercepts `window.open` and link hiding using exact hostname and label matching so normal links containing words like `bet` or `slot` in their path or query string remain intact.
 
-1. **MAIN World Execution:** สคริปต์ทำงานในระดับ Main JavaScript Context ของเว็บที่จุดเริ่มต้น (`document_start`) เพื่อให้สามารถเข้าถึงและดักจับการทำงานของตัวเล่นวิดีโอได้ก่อนที่โค้ดโฆษณาจะทำงาน
-2. **Global Player Hooking:** ดักจับ `window.jwplayer` และอ็อบเจกต์ตัวเล่นตั้งแต่เริ่มโหลดหน้าเว็บ ตัด Ad Schedule ของ VAST/Preroll และดักจับคิวโฆษณาเพื่อสั่งข้ามลูปโฆษณาทันทีไปยังวิดีโอหลัก
-3. **Network Request Neutralization:** ดักฟังก์ชัน `window.fetch` และ `XMLHttpRequest` หากตรวจพบ URL ของเซิร์ฟเวอร์โฆษณาจะตอบกลับด้วยอ็อบเจกต์ว่างเปล่า (`{}`) ทำให้เครื่องเล่นมองว่าไม่มีโฆษณาในคิว
-4. **Player Variable Hooking:** ใช้ `Object.defineProperty` ดักจับตัวแปรคอนฟิกของระบบตัวเล่น เพื่อป้องกันการโหลดเพลย์ลิสต์โฆษณา
-5. **DOM Mutation & Smart Visibility Detection:** ตรวจสอบปุ่มข้ามโฆษณาทั้งหมดในหน้าเว็บ ปลดล็อกสถานะ `disabled` และสั่งคลิกโดยไม่ต้องรอเวลา พร้อมลบเลเยอร์ดักคลิก (`.overlay`) และเร่งความเร็ววิดีโอโฆษณาที่มีความยาวสั้น
-6. **Anti-Adblock & Anti-DevTools Neutralization:** ป้องกันหน้าต่างแจ้งเตือนให้ปิด AdBlock ตั้งแต่ระดับตัวแปรตั้งค่า, สร้าง Bait Element (`#mdp-deblocker-ads`), จำลองคำตอบ `200 OK` สำหรับคำขอตรวจสอบสคริปต์โฆษณาและ VAST XML พร้อมลบโมดัลและคลาสเบลอหน้าจอที่ตกค้างอัตโนมัติ
+## License
 
----
-
-## 📜 ข้อกำหนดและสิทธิ์การใช้งาน (License)
-
-โปรเจกต์นี้เผยแพร่ภายใต้สัญญาอนุญาต [MIT License](LICENSE) จัดทำขึ้นเพื่อการศึกษาและการปรับปรุงประสบการณ์การท่องเว็บของผู้ใช้ทั่วไป
+Licensed under the [MIT License](LICENSE).
