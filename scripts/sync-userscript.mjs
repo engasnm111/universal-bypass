@@ -9,6 +9,7 @@ const manifestPath = path.join(rootDir, 'extension', 'manifest.json');
 const stylesPath = path.join(rootDir, 'extension', 'styles.css');
 const contentPath = path.join(rootDir, 'extension', 'content.js');
 const userscriptPath = path.join(rootDir, 'userscript', 'video-ad-skipper.user.js');
+const releaseJsonPath = path.join(rootDir, 'site', 'release.json');
 
 const REPO_URL = 'https://github.com/engasnm111/universal-bypass';
 const RELEASE_USERSCRIPT_URL = 'https://github.com/engasnm111/universal-bypass/releases/latest/download/video-ad-skipper.user.js';
@@ -98,10 +99,23 @@ export function buildUserscript() {
   return normalizeLf(`${header}\n${afterGuard}`);
 }
 
+export function buildReleaseJson() {
+  const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+  const tag = `v${manifest.version}`;
+  const zipName = `universal-bypass-extension-${tag}.zip`;
+  return `${JSON.stringify({
+    tag,
+    zipName,
+    zipUrl: `${REPO_URL}/releases/download/${tag}/${zipName}`,
+    userscriptUrl: RELEASE_USERSCRIPT_URL,
+  }, null, 2)}\n`;
+}
+
 const isCli = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isCli) {
   const checkOnly = process.argv.includes('--check');
   const expected = buildUserscript();
+  const expectedReleaseJson = buildReleaseJson();
 
   if (checkOnly) {
     if (!fs.existsSync(userscriptPath)) {
@@ -113,10 +127,21 @@ if (isCli) {
       console.error('userscript/video-ad-skipper.user.js is out of sync with extension/. Run: npm run sync');
       process.exit(1);
     }
-    console.log('Userscript sync OK.');
+    if (!fs.existsSync(releaseJsonPath)) {
+      console.error(`Missing ${path.relative(rootDir, releaseJsonPath)}. Run: npm run sync`);
+      process.exit(1);
+    }
+    const actualReleaseJson = normalizeLf(fs.readFileSync(releaseJsonPath, 'utf8'));
+    if (actualReleaseJson !== expectedReleaseJson) {
+      console.error('site/release.json is out of sync with extension/manifest.json. Run: npm run sync');
+      process.exit(1);
+    }
+    console.log('Userscript and site/release.json sync OK.');
   } else {
     fs.mkdirSync(path.dirname(userscriptPath), { recursive: true });
     fs.writeFileSync(userscriptPath, expected, 'utf8');
-    console.log(`Synced ${path.relative(rootDir, userscriptPath)}.`);
+    fs.mkdirSync(path.dirname(releaseJsonPath), { recursive: true });
+    fs.writeFileSync(releaseJsonPath, expectedReleaseJson, 'utf8');
+    console.log(`Synced ${path.relative(rootDir, userscriptPath)} and ${path.relative(rootDir, releaseJsonPath)}.`);
   }
 }
