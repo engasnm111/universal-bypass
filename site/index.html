@@ -42,74 +42,99 @@
   <main id="main-content">
     <section id="top" class="hero-track" aria-labelledby="hero-heading">
       <div class="hero-stage">
+        <canvas id="depth-canvas" class="depth-canvas" aria-hidden="true"></canvas>
         <div class="orbit-stage" id="orbit-stage" aria-hidden="true">
-          <div class="orbit-card orbit-left-1" style="--tx: -120px; --ty: -90px; --rot: -5.2deg; --start-rot: -26deg; --delay: 0.02s; --sx: -46vw; --sy: -24vh; --rz: -14deg;">
-            <div class="card-kicker">Pre-Roll</div>
-            <div class="mini-player">
-              <div class="mini-player-bar">
-                <span class="mini-progress-ad"></span>
-                <span class="mini-progress-main"></span>
+          <div class="orbit-card orbit-left-1" data-enter-delay="0" style="--depth: 1.2; --tx: -190px; --ty: -120px; --rot: -5.2deg; --start-rot: -26deg; --sx: -56vw; --sy: -28vh; --rz: -28deg; --ry: 36deg; --rx: 12deg;">
+            <div class="orbit-card-inner" style="--float-dur: 5.8s; --float-delay: -0.4s;">
+              <span class="card-glint" aria-hidden="true"></span>
+              <div class="card-kicker">Pre-Roll</div>
+              <div class="mini-player">
+                <div class="mini-player-bar">
+                  <span class="mini-progress-ad"></span>
+                  <span class="mini-progress-main"></span>
+                </div>
+                <div class="mini-player-row">
+                  <span class="mini-chip">AD</span>
+                  <span class="mini-state">SKIPPED 0s</span>
+                </div>
               </div>
-              <div class="mini-player-row">
-                <span class="mini-chip">AD</span>
-                <span class="mini-state">SKIPPED 0s</span>
+              <div class="card-title" data-i18n="card1Title">ข้ามโฆษณาก่อนเล่นใน 0 วิ</div>
+            </div>
+          </div>
+
+          <div class="orbit-card orbit-left-2" data-enter-delay="50" style="--depth: 0.92; --tx: -230px; --ty: -10px; --rot: 3.4deg; --start-rot: 22deg; --sx: -62vw; --sy: -6vh; --rz: 24deg; --ry: 32deg; --rx: -8deg;">
+            <div class="orbit-card-inner" style="--float-dur: 6.6s; --float-delay: -1.8s;">
+              <span class="card-glint" aria-hidden="true"></span>
+              <div class="card-kicker">VAST / VMAP</div>
+              <div class="mini-code mini-scan">&lt;VAST /&gt; 200 OK</div>
+              <div class="card-title" data-i18n="card2Title">ตัดคำขอโฆษณาระดับโปรโตคอล</div>
+            </div>
+          </div>
+
+          <div class="orbit-card orbit-left-3" data-enter-delay="100" style="--depth: 1.35; --tx: -195px; --ty: 110px; --rot: -3.6deg; --start-rot: -18deg; --sx: -54vw; --sy: 24vh; --rz: -22deg; --ry: 38deg; --rx: -12deg;">
+            <div class="orbit-card-inner" style="--float-dur: 6.1s; --float-delay: -2.9s;">
+              <span class="card-glint" aria-hidden="true"></span>
+              <div class="card-kicker">Anti-Adblock</div>
+              <div class="mini-status mini-sweep">DeBlocker Bypass</div>
+              <div class="card-title" data-i18n="card3Title">ล้างหน้าจอเบลอบังคับปิด</div>
+            </div>
+          </div>
+
+          <div class="orbit-card orbit-left-4" data-enter-delay="150" style="--depth: 1.05; --tx: -150px; --ty: 175px; --rot: 4.1deg; --start-rot: 28deg; --sx: -46vw; --sy: 38vh; --rz: 30deg; --ry: 28deg; --rx: -14deg;">
+            <div class="orbit-card-inner" style="--float-dur: 7.1s; --float-delay: -0.9s;">
+              <span class="card-glint" aria-hidden="true"></span>
+              <div class="card-kicker">Open Source</div>
+              <div class="mini-meta-row">
+                <span>MIT</span>
+                <span id="orbit-version">v1.7.2</span>
+                <span>19/19</span>
               </div>
+              <div class="card-title" data-i18n="card4Title">โค้ดเปิด ตรวจสอบได้ทุกบรรทัด</div>
             </div>
-            <div class="card-title" data-i18n="card1Title">ข้ามโฆษณาก่อนเล่นใน 0 วิ</div>
           </div>
 
-          <div class="orbit-card orbit-left-2" style="--tx: -150px; --ty: 0px; --rot: 3.4deg; --start-rot: 22deg; --delay: 0.06s; --sx: -50vw; --sy: -4vh; --rz: 12deg;">
-            <div class="card-kicker">VAST / VMAP</div>
-            <div class="mini-code">&lt;VAST /&gt; 200 OK</div>
-            <div class="card-title" data-i18n="card2Title">ตัดคำขอโฆษณาระดับโปรโตคอล</div>
-          </div>
-
-          <div class="orbit-card orbit-left-3" style="--tx: -120px; --ty: 90px; --rot: -3.6deg; --start-rot: -18deg; --delay: 0.1s; --sx: -44vw; --sy: 20vh; --rz: -10deg;">
-            <div class="card-kicker">Anti-Adblock</div>
-            <div class="mini-status">DeBlocker Bypass</div>
-            <div class="card-title" data-i18n="card3Title">ล้างหน้าจอเบลอบังคับปิด</div>
-          </div>
-
-          <div class="orbit-card orbit-left-4" style="--tx: -80px; --ty: 140px; --rot: 4.1deg; --start-rot: 28deg; --delay: 0.14s; --sx: -36vw; --sy: 32vh; --rz: 16deg;">
-            <div class="card-kicker">Open Source</div>
-            <div class="mini-meta-row">
-              <span>MIT</span>
-              <span id="orbit-version">v1.7.2</span>
-              <span>17/17</span>
+          <div class="orbit-card orbit-right-1" data-enter-delay="25" style="--depth: 1.28; --tx: 190px; --ty: -120px; --rot: 4.6deg; --start-rot: 24deg; --sx: 56vw; --sy: -28vh; --rz: 28deg; --ry: -36deg; --rx: 12deg;">
+            <div class="orbit-card-inner" style="--float-dur: 6.4s; --float-delay: -1.1s;">
+              <span class="card-glint" aria-hidden="true"></span>
+              <div class="card-kicker">Clean Player</div>
+              <div class="mini-frame">
+                <span class="mini-rail mini-rail-l"></span>
+                <span class="mini-screen"></span>
+                <span class="mini-rail mini-rail-r"></span>
+              </div>
+              <div class="card-title" data-i18n="card5Title">ซ่อนแบนเนอร์เว็บพนันรอบจอ</div>
             </div>
-            <div class="card-title" data-i18n="card4Title">โค้ดเปิด ตรวจสอบได้ทุกบรรทัด</div>
           </div>
 
-          <div class="orbit-card orbit-right-1" style="--tx: 120px; --ty: -90px; --rot: 4.6deg; --start-rot: 24deg; --delay: 0.04s; --sx: 46vw; --sy: -24vh; --rz: 14deg;">
-            <div class="card-kicker">Clean Player</div>
-            <div class="mini-frame">
-              <span class="mini-rail"></span>
-              <span class="mini-screen"></span>
-              <span class="mini-rail"></span>
+          <div class="orbit-card orbit-right-2" data-enter-delay="75" style="--depth: 0.96; --tx: 230px; --ty: -10px; --rot: -4.2deg; --start-rot: -20deg; --sx: 62vw; --sy: -6vh; --rz: -24deg; --ry: -32deg; --rx: -8deg;">
+            <div class="orbit-card-inner" style="--float-dur: 5.5s; --float-delay: -2.2s;">
+              <span class="card-glint" aria-hidden="true"></span>
+              <div class="card-kicker">Popup Shield</div>
+              <div class="mini-code mini-pulse-block">window.open() Blocked</div>
+              <div class="card-title" data-i18n="card6Title">กันแท็บเด้งตาม hostname</div>
             </div>
-            <div class="card-title" data-i18n="card5Title">ซ่อนแบนเนอร์เว็บพนันรอบจอ</div>
           </div>
 
-          <div class="orbit-card orbit-right-2" style="--tx: 150px; --ty: 0px; --rot: -4.2deg; --start-rot: -20deg; --delay: 0.08s; --sx: 50vw; --sy: -4vh; --rz: -12deg;">
-            <div class="card-kicker">Popup Shield</div>
-            <div class="mini-code">window.open() Blocked</div>
-            <div class="card-title" data-i18n="card6Title">กันแท็บเด้งตาม hostname</div>
-          </div>
-
-          <div class="orbit-card orbit-right-3" style="--tx: 120px; --ty: 90px; --rot: 3.1deg; --start-rot: 18deg; --delay: 0.12s; --sx: 44vw; --sy: 20vh; --rz: 10deg;">
-            <div class="card-kicker">Nested iFrame</div>
-            <div class="mini-status">all_frames + MAIN</div>
-            <div class="card-title" data-i18n="card7Title">ทำงานทะลุ iframe ซ้อนทุกชั้น</div>
-          </div>
-
-          <div class="orbit-card orbit-right-4" style="--tx: 80px; --ty: 140px; --rot: -4.8deg; --start-rot: -26deg; --delay: 0.16s; --sx: 36vw; --sy: 32vh; --rz: -16deg;">
-            <div class="card-kicker">Multi-Browser</div>
-            <div class="mini-meta-row">
-              <span>Chrome</span>
-              <span>Edge</span>
-              <span>Android</span>
+          <div class="orbit-card orbit-right-3" data-enter-delay="125" style="--depth: 1.4; --tx: 195px; --ty: 110px; --rot: 3.1deg; --start-rot: 18deg; --sx: 54vw; --sy: 24vh; --rz: 22deg; --ry: -38deg; --rx: -12deg;">
+            <div class="orbit-card-inner" style="--float-dur: 6.9s; --float-delay: -3.4s;">
+              <span class="card-glint" aria-hidden="true"></span>
+              <div class="card-kicker">Nested iFrame</div>
+              <div class="mini-status mini-iframe-stack">all_frames + MAIN</div>
+              <div class="card-title" data-i18n="card7Title">ทำงานทะลุ iframe ซ้อนทุกชั้น</div>
             </div>
-            <div class="card-title" data-i18n="card8Title">รองรับทั้งคอมและมือถือ</div>
+          </div>
+
+          <div class="orbit-card orbit-right-4" data-enter-delay="175" style="--depth: 1.1; --tx: 150px; --ty: 175px; --rot: -4.8deg; --start-rot: -26deg; --sx: 46vw; --sy: 38vh; --rz: -30deg; --ry: -28deg; --rx: -14deg;">
+            <div class="orbit-card-inner" style="--float-dur: 5.9s; --float-delay: -1.5s;">
+              <span class="card-glint" aria-hidden="true"></span>
+              <div class="card-kicker">Multi-Browser</div>
+              <div class="mini-meta-row" id="browser-cycle">
+                <span class="browser-chip is-active">Chrome</span>
+                <span class="browser-chip">Edge</span>
+                <span class="browser-chip">Android</span>
+              </div>
+              <div class="card-title" data-i18n="card8Title">รองรับทั้งคอมและมือถือ</div>
+            </div>
           </div>
         </div>
 
@@ -172,13 +197,13 @@
 
     <section id="wizard" class="wizard-section" aria-labelledby="wizard-heading">
       <div class="container">
-        <div class="wizard-header">
+        <div class="wizard-header reveal-3d">
           <h2 id="wizard-heading">ตัวช่วยติดตั้งแบบกดตามทีละขั้น</h2>
           <p id="wizard-sub">เลือกอุปกรณ์และวิธีที่ต้องการ แล้วทำตามขั้นตอนทีละคลิกจนเสร็จ</p>
-          <p class="release-status" id="release-status" aria-live="polite">กำลังตรวจเวอร์ชันล่าสุดจาก GitHub...</p>
+          <p class="release-status is-ready" id="release-status" aria-live="polite">เวอร์ชันล่าสุด: v1.7.2 (พร้อมไฟล์ติดตั้งล่าสุด)</p>
         </div>
 
-        <div class="selector-block">
+        <div class="selector-block reveal-3d" style="--reveal-delay: 0.06s;">
           <p class="selector-label" id="platform-label">1. เลือกอุปกรณ์หรือเบราว์เซอร์ของคุณ</p>
           <div class="platform-group" role="group" aria-labelledby="platform-label">
             <button type="button" class="choice-btn" data-platform="chrome" aria-pressed="true">
@@ -197,7 +222,7 @@
           <p class="detect-note" id="detect-note" aria-live="polite"></p>
         </div>
 
-        <div class="selector-block">
+        <div class="selector-block reveal-3d" style="--reveal-delay: 0.12s;">
           <p class="selector-label" id="method-label">2. เลือกวิธีติดตั้ง</p>
           <div class="method-tabs" role="tablist" aria-labelledby="method-label">
             <button type="button" class="method-tab" role="tab" id="tab-userscript" data-method="userscript" aria-selected="true" aria-controls="step-panel">
@@ -211,7 +236,7 @@
           </div>
         </div>
 
-        <div class="wizard-card">
+        <div class="wizard-card reveal-3d" style="--reveal-delay: 0.16s;">
           <div class="progress-head">
             <span class="progress-text" id="progress-text">ขั้นที่ 1 จาก 3</span>
             <div class="step-pills" id="step-nav" aria-label="ขั้นตอนการติดตั้ง"></div>
@@ -232,13 +257,13 @@
 
     <section id="about" class="about-band" aria-labelledby="about-heading">
       <div class="container about-grid">
-        <div class="about-main">
+        <div class="about-main reveal-3d">
           <h2 id="about-heading">ต่างจากตัวบล็อกโฆษณาทั่วไปอย่างไร</h2>
           <p id="about-lead">uBlock Origin และ AdBlocker ทั่วไปบล็อกป้ายโฆษณาบนหน้าเว็บได้ดี แต่เว็บดูหนังและอนิเมะจำนวนมากฝังคลิปโฆษณาไว้ในตัวเล่นวิดีโอหรือซ้อนใน iframe ตัวช่วยนี้ทำงานเสริมเพื่อให้ข้ามได้ทันทีตั้งแต่ต้นทาง</p>
           <ul class="feature-list" id="feature-list"></ul>
         </div>
 
-        <aside class="oss-panel" aria-labelledby="oss-heading">
+        <aside class="oss-panel reveal-3d" style="--reveal-delay: 0.12s;" aria-labelledby="oss-heading">
           <h3 id="oss-heading">โอเพนซอร์สและความเป็นส่วนตัว</h3>
           <ul class="oss-facts" id="oss-facts"></ul>
           <div class="oss-links">

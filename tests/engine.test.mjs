@@ -858,10 +858,16 @@ test('packaging script writes valid zip header and accurate SHA-256 sums', () =>
 });
 
 test('interactive install wizard site assets and semantic structure', () => {
+  const manifest = JSON.parse(fs.readFileSync(extensionManifestPath, 'utf8'));
   const siteDir = path.join(rootDir, 'site');
-  for (const name of ['index.html', 'styles.css', 'app.js', 'logo.png', 'favicon.png']) {
+  for (const name of ['index.html', 'styles.css', 'app.js', 'logo.png', 'favicon.png', 'release.json']) {
     assert.ok(fs.existsSync(path.join(siteDir, name)), `missing site/${name}`);
   }
+
+  const releaseJson = JSON.parse(fs.readFileSync(path.join(siteDir, 'release.json'), 'utf8'));
+  assert.equal(releaseJson.tag, `v${manifest.version}`);
+  assert.equal(releaseJson.zipName, `universal-bypass-extension-v${manifest.version}.zip`);
+  assert.match(releaseJson.zipUrl, new RegExp(`/releases/download/v${manifest.version.replace(/\./g, '\\.')}/`));
 
   const html = fs.readFileSync(path.join(siteDir, 'index.html'), 'utf8');
   const js = fs.readFileSync(path.join(siteDir, 'app.js'), 'utf8');

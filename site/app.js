@@ -4,10 +4,11 @@
   const REPO_URL = 'https://github.com/engasnm111/universal-bypass';
   const RELEASES_LATEST_URL = `${REPO_URL}/releases/latest`;
   const RELEASE_USERSCRIPT_URL = `${RELEASES_LATEST_URL}/download/video-ad-skipper.user.js`;
-  const RELEASE_API_URL = 'https://api.github.com/repos/engasnm111/universal-bypass/releases/latest';
+  const RELEASE_JSON_URL = './release.json';
   const TAMPERMONKEY_CHROME_URL = 'https://chromewebstore.google.com/detail/tampermonkey/dhdgffkkebhmkfjojejmpbldmpobfkfo';
   const TAMPERMONKEY_EDGE_URL = 'https://microsoftedge.microsoft.com/addons/detail/tampermonkey/iikmkjmpaadaobahmlepeloendndfphd';
   const FALLBACK_VERSION = 'v1.7.2';
+  const FALLBACK_ZIP_URL = `${REPO_URL}/releases/download/${FALLBACK_VERSION}/universal-bypass-extension-${FALLBACK_VERSION}.zip`;
 
   const I18N = {
     th: {
@@ -361,8 +362,8 @@
     stepIndex: 0,
     completed: false,
     releaseTag: FALLBACK_VERSION,
-    zipUrl: RELEASES_LATEST_URL,
-    releaseState: 'loading',
+    zipUrl: FALLBACK_ZIP_URL,
+    releaseState: 'ready',
   };
 
   function el(id) {
@@ -474,7 +475,10 @@
 
     const panel = el('step-panel');
     panel.setAttribute('aria-labelledby', state.method === 'userscript' ? 'tab-userscript' : 'tab-extension');
+    panel.classList.remove('is-entering');
     panel.innerHTML = '';
+    void panel.offsetWidth;
+    panel.classList.add('is-entering');
 
     if (state.completed) {
       const h = document.createElement('h3');
@@ -715,40 +719,151 @@
 
   async function fetchLatestRelease() {
     try {
-      const res = await fetch(RELEASE_API_URL, { headers: { Accept: 'application/vnd.github+json' } });
+      const res = await fetch(RELEASE_JSON_URL, { cache: 'no-cache' });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
-      if (data && typeof data.tag_name === 'string') {
-        state.releaseTag = data.tag_name;
+      if (data && typeof data.tag === 'string' && data.tag) {
+        state.releaseTag = data.tag;
       }
-      if (data && Array.isArray(data.assets)) {
-        const zipAsset = data.assets.find((a) => typeof a.name === 'string' && a.name.endsWith('.zip'));
-        if (zipAsset && zipAsset.browser_download_url) {
-          state.zipUrl = zipAsset.browser_download_url;
-        }
+      if (data && typeof data.zipUrl === 'string' && data.zipUrl) {
+        state.zipUrl = data.zipUrl;
       }
       state.releaseState = 'ready';
     } catch (e) {
-      state.releaseState = 'fallback';
+      state.releaseTag = FALLBACK_VERSION;
+      state.zipUrl = FALLBACK_ZIP_URL;
+      state.releaseState = 'ready';
     }
     renderReleaseStatus();
     renderStepPanel();
   }
 
-  /* Smooth scroll scatter + pointer 3D parallax on desktop */
+  /* Smooth 3D card burst, scroll fly-past scatter, pointer tilt, and 3D depth-field canvas */
   function setupHeroMotion() {
     const track = document.querySelector('.hero-track');
     const stage = document.querySelector('.hero-stage');
     if (!track || !stage) return;
 
+    const orbitCards = Array.from(document.querySelectorAll('.orbit-card'));
     const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reduceMotion) return;
+    if (reduceMotion) {
+      orbitCards.forEach((c) => c.style.setProperty('--enter', '1'));
+      return;
+    }
 
+    const startTime = performance.now();
     let targetPx = 0;
     let targetPy = 0;
     let curPx = 0;
     let curPy = 0;
     let curScroll = 0;
+    let lastScroll = 0;
+
+    // 3D depth-field background particles
+    const depthCanvas = el('depth-canvas');
+    const depthCtx = depthCanvas ? depthCanvas.getContext('2d') : null;
+    let dw = 1280;
+    let dh = 720;
+    let dpr = Math.min(2, window.devicePixelRatio || 1);
+    const stars = Array.from({ length: 46 }, () => ({
+      x: (Math.random() - 0.5) * 1.9,
+      y: (Math.random() - 0.5) * 1.5,
+      z: 0.2 + Math.random() * 1.8,
+      size: 1 + Math.random() * 2.2,
+      hue: Math.random() > 0.4 ? 'cyan' : 'violet',
+    }));
+
+    const resizeDepth = () => {
+      if (!depthCanvas || !depthCtx) return;
+      const rect = stage.getBoundingClientRect();
+      dw = Math.max(320, Math.round(rect.width));
+      dh = Math.max(400, Math.round(rect.height));
+      dpr = Math.min(2, window.devicePixelRatio || 1);
+      depthCanvas.width = dw * dpr;
+      depthCanvas.height = dh * dpr;
+      depthCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    resizeDepth();
+    window.addEventListener('resize', resizeDepth, { passive: true });
+
+    const drawDepth = (scrollVel) => {
+      if (!depthCtx || window.innerWidth < 768) return;
+      depthCtx.clearRect(0, 0, dw, dh);
+      const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+      const speed = 0.0022 + Math.abs(scrollVel) * 0.28 + curScroll * 0.008;
+      const cx = dw / 2 - curPx * 38;
+      const cy = dh / 2 - curPy * 26;
+
+      for (let i = 0; i < stars.length; i++) {
+        const s = stars[i];
+        s.z -= speed;
+        if (s.z <= 0.12) {
+          s.x = (Math.random() - 0.5) * 1.9;
+          s.y = (Math.random() - 0.5) * 1.5;
+          s.z = 2.0;
+        }
+        const perspective = 1 / s.z;
+        const sx = cx + s.x * (dw * 0.46) * perspective;
+        const sy = cy + s.y * (dh * 0.46) * perspective;
+        if (sx < -20 || sx > dw + 20 || sy < -20 || sy > dh + 20) continue;
+
+        const r = Math.min(4.2, s.size * perspective * 0.9);
+        const alpha = Math.min(isDark ? 0.46 : 0.26, (1 - s.z / 2.0) * (isDark ? 0.55 : 0.34));
+        depthCtx.globalAlpha = Math.max(0.03, alpha);
+        depthCtx.fillStyle = s.hue === 'cyan'
+          ? (isDark ? '#38BDF8' : '#0284C7')
+          : (isDark ? '#818CF8' : '#6366F1');
+        depthCtx.beginPath();
+        depthCtx.arc(sx, sy, r, 0, Math.PI * 2);
+        depthCtx.fill();
+      }
+      depthCtx.globalAlpha = 1;
+    };
+
+    // Per-card interactive cursor 3D tilt + holographic specular sheen
+    orbitCards.forEach((card) => {
+      card.addEventListener('pointermove', (e) => {
+        const rect = card.getBoundingClientRect();
+        const nx = (e.clientX - rect.left) / rect.width;
+        const ny = (e.clientY - rect.top) / rect.height;
+        card.style.setProperty('--card-rx', `${((0.5 - ny) * 26).toFixed(2)}deg`);
+        card.style.setProperty('--card-ry', `${((nx - 0.5) * 26).toFixed(2)}deg`);
+        card.style.setProperty('--mx', `${(nx * 100).toFixed(1)}%`);
+        card.style.setProperty('--my', `${(ny * 100).toFixed(1)}%`);
+      });
+      card.addEventListener('pointerleave', () => {
+        card.style.setProperty('--card-rx', '0deg');
+        card.style.setProperty('--card-ry', '0deg');
+        card.style.setProperty('--mx', '50%');
+        card.style.setProperty('--my', '50%');
+      });
+    });
+
+    // Subtle 3D hover tilt on wizard controls and OSS panel
+    document.querySelectorAll('.choice-btn, .method-tab, .oss-panel').forEach((node) => {
+      node.addEventListener('pointermove', (e) => {
+        if (window.innerWidth < 960) return;
+        const rect = node.getBoundingClientRect();
+        const nx = (e.clientX - rect.left) / rect.width - 0.5;
+        const ny = (e.clientY - rect.top) / rect.height - 0.5;
+        node.style.setProperty('--tilt-rx', `${(-ny * 6).toFixed(2)}deg`);
+        node.style.setProperty('--tilt-ry', `${(nx * 6).toFixed(2)}deg`);
+      });
+      node.addEventListener('pointerleave', () => {
+        node.style.setProperty('--tilt-rx', '0deg');
+        node.style.setProperty('--tilt-ry', '0deg');
+      });
+    });
+
+    // Cycle active browser chip inside Multi-Browser card
+    const browserChips = Array.from(document.querySelectorAll('#browser-cycle .browser-chip'));
+    if (browserChips.length > 0) {
+      let activeIdx = 0;
+      setInterval(() => {
+        browserChips.forEach((c, i) => c.classList.toggle('is-active', i === activeIdx));
+        activeIdx = (activeIdx + 1) % browserChips.length;
+      }, 1700);
+    }
 
     const onPointerMove = (e) => {
       if (window.innerWidth < 1120) return;
@@ -756,11 +871,14 @@
       targetPy = (e.clientY / window.innerHeight) * 2 - 1;
     };
 
-    const tick = () => {
+    const tick = (now) => {
       const rect = track.getBoundingClientRect();
       const maxScroll = Math.max(1, track.offsetHeight - window.innerHeight);
       const rawScroll = window.innerWidth < 1120 ? 0 : Math.min(1, Math.max(0, -rect.top / maxScroll));
       curScroll += (rawScroll - curScroll) * 0.14;
+      const scrollVel = curScroll - lastScroll;
+      lastScroll = curScroll;
+
       curPx += (targetPx - curPx) * 0.08;
       curPy += (targetPy - curPy) * 0.08;
 
@@ -768,11 +886,45 @@
       stage.style.setProperty('--px', curPx.toFixed(4));
       stage.style.setProperty('--py', curPy.toFixed(4));
 
+      // Smooth staggered 3D burst-in entry (ease-out quint) without locking CSS transform
+      const elapsed = now - startTime;
+      const hideAfterScroll = curScroll >= 0.72;
+      orbitCards.forEach((card) => {
+        const delay = Number(card.dataset.enterDelay || 0);
+        const t = Math.min(1, Math.max(0, (elapsed - delay) / 1150));
+        const eased = 1 - Math.pow(1 - t, 4);
+        card.style.setProperty('--enter', eased.toFixed(4));
+        card.classList.toggle('is-hidden-scroll', hideAfterScroll);
+      });
+
+      drawDepth(scrollVel);
       requestAnimationFrame(tick);
     };
 
     window.addEventListener('pointermove', onPointerMove, { passive: true });
     requestAnimationFrame(tick);
+  }
+
+  function setupScrollReveals() {
+    const nodes = Array.from(document.querySelectorAll('.reveal-3d'));
+    if (nodes.length === 0) return;
+
+    const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduceMotion || typeof IntersectionObserver !== 'function') {
+      nodes.forEach((n) => n.classList.add('is-visible'));
+      return;
+    }
+
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('is-visible');
+          observer.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.12, rootMargin: '0px 0px -30px 0px' });
+
+    nodes.forEach((n) => observer.observe(n));
   }
 
   /* HiDPI Particle-Morphing Kinetic Headline Canvas */
@@ -1008,5 +1160,6 @@
   morphController = createMorphController();
   renderLanguage();
   setupHeroMotion();
+  setupScrollReveals();
   fetchLatestRelease();
 })();

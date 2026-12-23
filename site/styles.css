@@ -273,50 +273,108 @@ img {
   --py: 0;
 }
 
+/* Background 3D depth-field canvas behind orbit cards */
+.depth-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+  opacity: calc(1 - var(--scroll-p) * 0.55);
+}
+
 /* 3D Orbit Cards framing the outer margins on desktop */
 .orbit-stage {
   position: absolute;
   inset: 0;
-  perspective: 1200px;
+  z-index: 1;
+  perspective: 1400px;
   pointer-events: none;
-  transform: rotateX(calc(var(--py) * -3deg)) rotateY(calc(var(--px) * 3deg));
+  transform: rotateX(calc(var(--py) * -2.8deg)) rotateY(calc(var(--px) * 2.8deg));
   transform-style: preserve-3d;
 }
 
 .orbit-card {
   position: absolute;
-  width: 212px;
+  width: 220px;
+  --enter: 0;
+  --depth: 1;
+  --card-rx: 0deg;
+  --card-ry: 0deg;
+  --card-hover: 0;
+  --mx: 50%;
+  --my: 50%;
+  pointer-events: auto;
+  transform-origin: center center;
+  transform-style: preserve-3d;
+  opacity: calc(var(--enter) * max(0, 1 - var(--scroll-p) * 1.48));
+  transform:
+    translate3d(
+      calc((1 - var(--enter)) * var(--tx) * -1.35 + var(--sx) * var(--scroll-p) * 0.8 + var(--px) * -20px * var(--depth)),
+      calc((1 - var(--enter)) * var(--ty) * -1.2 + var(--sy) * var(--scroll-p) * 0.8 + var(--py) * -14px * var(--depth)),
+      calc((1 - var(--enter)) * -320px + var(--scroll-p) * 340px * var(--depth))
+    )
+    scale(calc(0.38 + var(--enter) * 0.62 + var(--scroll-p) * 0.16))
+    rotateZ(calc((1 - var(--enter)) * var(--start-rot) + var(--enter) * var(--rot) + var(--rz) * var(--scroll-p)))
+    rotateY(calc(var(--ry) * var(--scroll-p) + var(--px) * 6deg * var(--depth)))
+    rotateX(calc((1 - var(--enter)) * 22deg + var(--rx) * var(--scroll-p) + var(--py) * -5deg * var(--depth)));
+  will-change: transform, opacity;
+}
+
+.orbit-card.is-hidden-scroll {
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.orbit-card-inner {
+  position: relative;
   padding: 14px 16px;
   border-radius: var(--radius-md);
   background: var(--surface);
   border: 1px solid var(--border);
   box-shadow: var(--card-shadow);
   color: var(--ink);
-  opacity: calc(1 - var(--scroll-p) * 0.85);
-  transform-origin: center center;
-  transform:
-    translate3d(
-      calc(var(--sx) * var(--scroll-p) * 0.55 + var(--px) * -14px),
-      calc(var(--sy) * var(--scroll-p) * 0.55 + var(--py) * -10px),
-      calc(var(--scroll-p) * 120px)
-    )
-    rotateZ(calc(var(--rot) + var(--rz) * var(--scroll-p) * 0.45))
-    rotateY(calc(var(--px) * 8deg * var(--scroll-p) + var(--px) * 4deg));
-  animation: orbitBurst 1.55s cubic-bezier(0.2, 0.9, 0.2, 1) var(--delay) both;
-  will-change: transform, opacity;
+  overflow: hidden;
+  transform-style: preserve-3d;
+  animation: orbitFloat var(--float-dur, 6s) ease-in-out var(--float-delay, 0s) infinite;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
-@keyframes orbitBurst {
-  0% {
-    opacity: 0;
-    transform: translate3d(calc(var(--tx) * -1.4), calc(var(--ty) * -1.2), -240px) scale(0.32) rotateZ(var(--start-rot)) rotateX(24deg);
+.orbit-card:hover .orbit-card-inner {
+  animation-play-state: paused;
+  border-color: var(--accent);
+  transform: perspective(700px) rotateX(var(--card-rx)) rotateY(var(--card-ry)) translateZ(26px) scale(1.06);
+  box-shadow: 0 24px 48px rgba(2, 132, 199, 0.24), 0 0 0 1px rgba(56, 189, 248, 0.4);
+}
+
+.card-glint {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    circle at var(--mx) var(--my),
+    rgba(125, 211, 252, 0.26),
+    rgba(99, 102, 241, 0.08) 38%,
+    transparent 68%
+  );
+  transition: opacity 0.22s ease;
+}
+
+.orbit-card:hover .card-glint {
+  opacity: 1;
+}
+
+@keyframes orbitFloat {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) rotateX(0deg) rotateY(0deg);
   }
-  55% {
-    opacity: 1;
+  33% {
+    transform: translate3d(0, -9px, 12px) rotateX(3deg) rotateY(-3deg);
   }
-  100% {
-    opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1) rotateZ(var(--rot)) rotateX(0deg);
+  66% {
+    transform: translate3d(0, 6px, -6px) rotateX(-2.5deg) rotateY(3.5deg);
   }
 }
 
@@ -329,6 +387,95 @@ img {
 .orbit-right-2 { top: 34%; right: max(46px, calc(50% - 640px)); }
 .orbit-right-3 { top: 55%; right: max(18px, calc(50% - 680px)); }
 .orbit-right-4 { top: 75%; right: max(64px, calc(50% - 610px)); }
+
+/* Live micro-animations inside orbit cards */
+.mini-progress-main {
+  position: relative;
+  overflow: hidden;
+}
+
+.mini-progress-main::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+  transform: translateX(-100%);
+  animation: barSweep 2.6s ease-in-out infinite;
+}
+
+@keyframes barSweep {
+  0% { transform: translateX(-100%); }
+  65%, 100% { transform: translateX(120%); }
+}
+
+.mini-scan,
+.mini-sweep {
+  position: relative;
+  overflow: hidden;
+}
+
+.mini-scan::after,
+.mini-sweep::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 44%;
+  left: -45%;
+  background: linear-gradient(90deg, transparent, rgba(56, 189, 248, 0.25), transparent);
+  animation: cardShimmer 3.2s ease-in-out infinite;
+}
+
+.mini-sweep::after {
+  background: linear-gradient(90deg, transparent, rgba(16, 185, 129, 0.28), transparent);
+  animation-delay: -1.1s;
+}
+
+@keyframes cardShimmer {
+  0% { left: -45%; }
+  55%, 100% { left: 115%; }
+}
+
+.mini-rail-l,
+.mini-rail-r {
+  transition: transform 0.25s ease, opacity 0.25s ease;
+  animation: railCollapse 3.8s ease-in-out infinite;
+}
+
+.mini-rail-r {
+  animation-delay: -0.2s;
+}
+
+@keyframes railCollapse {
+  0%, 35%, 100% { opacity: 0.9; transform: scaleX(1); }
+  55%, 80% { opacity: 0.18; transform: scaleX(0.35); }
+}
+
+.mini-pulse-block {
+  animation: popupGuard 3.4s ease-in-out infinite;
+}
+
+@keyframes popupGuard {
+  0%, 72%, 100% { border-color: var(--border); }
+  82% { border-color: #F59E0B; }
+}
+
+.mini-iframe-stack {
+  box-shadow: 0 3px 0 rgba(16, 185, 129, 0.22), 0 6px 0 rgba(16, 185, 129, 0.1);
+}
+
+.browser-chip {
+  padding: 2px 6px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease;
+}
+
+.browser-chip.is-active {
+  background: var(--accent-soft);
+  color: var(--ink-strong);
+  border-color: var(--accent);
+}
 
 .card-kicker {
   font-size: 0.72rem;
@@ -679,9 +826,52 @@ img {
    ========================================================================== */
 .wizard-section {
   position: relative;
+  z-index: 10;
   padding: 88px 0 96px;
   background: var(--bg-subtle);
   border-top: 1px solid var(--border);
+}
+
+.about-band {
+  position: relative;
+  z-index: 10;
+}
+
+/* 3D scroll reveal & wizard step flip */
+.reveal-3d {
+  opacity: 0;
+  transform: perspective(1000px) translate3d(0, 34px, -36px) rotateX(9deg) scale(0.975);
+  transition:
+    opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay, 0s),
+    transform 0.72s cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay, 0s);
+  will-change: transform, opacity;
+}
+
+.reveal-3d.is-visible {
+  opacity: 1;
+  transform: perspective(1000px) translate3d(0, 0, 0) rotateX(0deg) scale(1);
+}
+
+.step-panel.is-entering {
+  animation: stepEnter3D 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes stepEnter3D {
+  from {
+    opacity: 0;
+    transform: perspective(900px) translate3d(18px, 0, -24px) rotateY(-4deg);
+  }
+  to {
+    opacity: 1;
+    transform: perspective(900px) translate3d(0, 0, 0) rotateY(0deg);
+  }
+}
+
+.choice-btn,
+.method-tab,
+.oss-panel {
+  transform: perspective(800px) rotateX(var(--tilt-rx, 0deg)) rotateY(var(--tilt-ry, 0deg));
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.2s ease;
 }
 
 .wizard-header {
@@ -1368,15 +1558,34 @@ img {
   }
 
   .orbit-card,
+  .orbit-card-inner,
+  .mini-progress-main::after,
+  .mini-scan::after,
+  .mini-sweep::after,
+  .mini-rail-l,
+  .mini-rail-r,
+  .mini-pulse-block,
+  .step-panel.is-entering,
   .hero-center,
   .cta-comet-glow,
   .cta-comet-core {
     animation: none !important;
   }
 
+  .depth-canvas {
+    display: none;
+  }
+
   .orbit-card {
-    opacity: 1;
-    transform: rotateZ(var(--rot));
+    opacity: 1 !important;
+    visibility: visible !important;
+    transform: rotateZ(var(--rot)) !important;
+  }
+
+  .reveal-3d {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
   }
 
   .hero-center {
