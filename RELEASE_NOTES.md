@@ -4,6 +4,14 @@ Curated, version-specific release highlights are maintained in this file. Every 
 
 Keep entries factual and omit specific third-party streaming website domains or URLs.
 
+### What's new in v1.8.0
+
+- **Broader HTML5 player and popunder SDK hooks.** Wrap `window.fluidPlayer`, `window.kt_player`, `window.MGP.createPlayer`, `window.videojs`, and `window.Plyr`, sanitize `window.flashvars` and `window.flashvars_*` objects while preserving main media stream definitions, lock `window.prPuShown` and `window.puShown` to `true`, and stub `window.BetterJsPop`.
+- **Expanded ad-network and regional banner neutralization.** Expand hostname blocking across major video ad, popunder, and regional gambling banner networks and neutralize ad-network `fetch` and `XMLHttpRequest` requests with response-type-aware empty `200 OK` XML (`<VAST>`), JSON (`{}`), HTML, or text payloads while letting binary `arraybuffer`/`blob` requests pass through.
+- **Smart rotating-domain popup and popunder shield.** Block known ad-host popups everywhere, block unsolicited or video-click-hijacked `window.open` popups, detached synthetic `<a>.click()` popunders, and invisible click-jack anchors on video pages while keeping buttons, file downloads, same-origin links, and allowlisted auth/share/payment hosts working normally.
+- **CamelCase ad-container detection and pause-ad cleanup.** Split camelCase class/id tokens (ignoring `ad-free`/`no-ads` phrases), hide and remove tube pause-ad overlays, generic under/above-player banner slots, and ad-network iframes without removing elements wrapping `<video>`, and click additional player skip buttons and Thai clip-site close labels.
+- **Runtime performance optimizations.** Pause background scans when `document.hidden` is true, dirty-gate DOM scans with `MutationObserver`, cache hostname checks with a relative-URL fast path and precompiled regex, replace DOM `dataset` writes with `WeakMap`/`WeakSet`, switch to live `getElementsByTagName('video')`, bound `flashvars` rescans, and combine overlay and skip selectors into single `querySelectorAll` calls.
+
 ### What's new in v1.7.2
 
 - **Release-gated Tampermonkey auto-updates.** Point `@updateURL` and `@downloadURL` in the generated userscript to `releases/latest/download/video-ad-skipper.user.js` so users update only when a new GitHub Release is published instead of tracking `main` commits directly.

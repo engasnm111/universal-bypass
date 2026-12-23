@@ -74,6 +74,8 @@
 | แถบแบนเนอร์ลอย กล่องโปรโมชัน และกรอบโฆษณาคงที่ | แถบซ้าย-ขวา-ล่าง ตารางแบนเนอร์บน-ล่าง กล่องโปรโมชันใต้ตัวเล่น และแบนเนอร์เว็บพนัน | ซ่อนด้วย CSS และยุบกรอบ wrapper เฉพาะกรณีที่ทุกลิงก์ภายในเป็นโฆษณาและไม่มีข้อความปกติอยู่ด้านนอก |
 | ระบบบังคับปิด AdBlock / Anti-DevTools | โมดัลเบลอหน้าจอของ `mdpDeBlocker` การยิง probe `adsbygoogle.js` และการตรวจจับ `devtoolsDetector` | ล็อก `mdpDeBlockerDestroyer` เป็น `true` สร้าง `#mdp-deblocker-ads` จำลอง `devtoolsDetector` ตอบ probe หลอก และล้างโมดัลเบลอ |
 | ตัวเล่น HLS โดยตรงที่ไม่มีโฆษณา | โหลดสตรีมหลักผ่าน facade หรือ iframe ซ้อนพร้อมปุ่มกรอและข้ามอินโทร | ไม่ซ่อน container ของ facade และไม่คลิกปุ่มควบคุมการเล่นหรือ skip link |
+| ตัวเล่นวิดีโอ HTML5 แบบสตรีมมิ่งทั่วไป (`MGP` / `flashvars_*`, `Fluid Player`, `KVS/KT Player`, `Video.js`, `Plyr`) | คอนฟิก `flashvars` ที่มีคีย์ VAST/roll/pause/popunder แฟล็ก `prPuShown`/`puShown` SDK `BetterJsPop` ปลั๊กอินโฆษณา ป้ายโฆษณาตอนหยุดเล่น wrapper แบบ camelCase และปุ่มข้ามเฉพาะตัวเล่น | ครอบ `fluidPlayer`, `kt_player`, `MGP.createPlayer`, `videojs` และ `Plyr` ล้างคีย์โฆษณาโดยเก็บสตรีมวิดีโอหลักไว้ ล็อก `prPuShown`/`puShown` จำลอง `BetterJsPop` คลิกปุ่มข้าม และลบป้ายโฆษณาตอนหยุดเล่น |
+| เซิร์ฟเวอร์เครือข่ายโฆษณาและป๊อปอันเดอร์โดเมนหมุนเวียน | endpoint เครือข่ายโฆษณาที่ไม่มีคำว่า `vast` ใน path `window.open` แบบไม่ตั้งใจ การสั่ง `<a>.click()` แบบซ่อน และลิงก์ดักคลิกโปร่งใส | จำลองคำตอบ `fetch`/XHR ของเครือข่ายโฆษณาตาม URL, `Accept` และ `responseType` บล็อกป๊อปอัปโดเมนโฆษณาทุกหน้า และบล็อกป๊อปอันเดอร์โดเมนหมุนเวียนบนหน้าวิดีโอโดยไม่กระทบปุ่มปกติ ลิงก์ดาวน์โหลด same-origin และเว็บ auth/share/payment ที่อนุญาต |
 
 ## การพัฒนาและทดสอบ
 
@@ -129,10 +131,10 @@ universal-bypass/
 ## หลักการทำงาน
 
 1. **ทำงานใน `MAIN` world ตั้งแต่ต้น:** `styles.css` และ `content.js` ทำงานที่ `document_start` ในบริบท JavaScript หลักของทุกเฟรมก่อนสคริปต์ตัวเล่นเริ่มทำงาน
-2. **Global hooks:** ล็อก `mdpDeBlockerDestroyer` และ `PLAYER_PRE_PLAYLIST_ENABLED` จำลอง `devtoolsDetector` สร้าง `#mdp-deblocker-ads` และครอบ `window.jwplayer` ด้วย `Proxy`
-3. **ดักคำขอเครือข่าย:** ครอบ `window.fetch` และ `XMLHttpRequest` เพื่อคืนคำตอบว่าง `200 OK` สำหรับชิ้นส่วนแบนเนอร์ HTML โพรบตรวจจับ AdBlock แท็ก VAST/VMAP และ API โฆษณา โดยจัดรูปแบบข้อมูลตาม `responseType`
-4. **ล้างโฆษณาก่อนและระหว่างเล่นวิดีโอ:** ปิดโมดัล `#banners` และปุ่มปิดแบนเนอร์ตั้งแต่ก่อนมี `<video>` ซ่อนลิงก์ overlay ซ้ำเมื่อ `href` หรือ `display` เปลี่ยน ยุบ wrapper ที่เป็นโฆษณาล้วน คลิกปุ่มข้ามที่ไม่ใช่ปุ่มกรอหรือข้ามอินโทร และเร่งคลิปโฆษณาที่มี `duration` จำกัด
-5. **บล็อกป๊อปอัปตาม hostname:** กรอง `window.open` และการซ่อนลิงก์จากชื่อ hostname และ label เพื่อให้ลิงก์ปกติที่มีคำอย่าง `bet` หรือ `slot` ใน path หรือ query ยังทำงานตามปกติ
+2. **Global hooks:** ล็อก `mdpDeBlockerDestroyer`, `PLAYER_PRE_PLAYLIST_ENABLED`, `prPuShown` และ `puShown` จำลอง `devtoolsDetector` และ `BetterJsPop` สร้าง `#mdp-deblocker-ads` ล้างคีย์โฆษณาใน `flashvars`/`flashvars_*` และครอบ `window.jwplayer`, `window.fluidPlayer`, `window.kt_player`, `window.MGP.createPlayer`, `window.videojs` และ `window.Plyr` ด้วย `Proxy`
+3. **ดักคำขอเครือข่าย:** ครอบ `window.fetch` และ `XMLHttpRequest` เพื่อคืนคำตอบว่าง `200 OK` สำหรับชิ้นส่วนแบนเนอร์ HTML โพรบตรวจจับ AdBlock แท็ก VAST/VMAP API โฆษณา และเซิร์ฟเวอร์เครือข่ายโฆษณาวิดีโอหลัก โดยจัดรูปแบบข้อมูลตาม `responseType`
+4. **ล้างโฆษณาแบบประหยัดทรัพยากร:** หยุดสแกนเมื่อแท็บถูกซ่อน (`document.hidden`) ใช้ `MutationObserver` สแกนเฉพาะตอน DOM เปลี่ยน เก็บสถานะลิงก์ด้วย `WeakMap`/`WeakSet` อ่าน `<video>` ผ่าน `getElementsByTagName` รวม selector เป็นคำสั่งเดียว ปิดโมดัล `#banners` ลบป้ายโฆษณาตอนหยุดเล่นกับ iframe โฆษณา ตรวจจับ container แบบ camelCase โดยเว้น `ad-free`/`no-ads` คลิกปุ่มข้าม และเร่งคลิปโฆษณาที่มี `duration` จำกัด
+5. **บล็อกป๊อปอัปและป๊อปอันเดอร์อัจฉริยะ:** ใช้ hostname matcher แบบ cache คู่กับ fast path สำหรับ relative URL เพื่อบล็อกโดเมนโฆษณา/พนันทุกหน้า และเพิ่มการ์ดหน้าวิดีโอสกัด `window.open` แปลกปลอม `<a>.click()` ที่ไม่ติด DOM และลิงก์โปร่งใสดักคลิก โดยไม่พังปุ่มปกติ ลิงก์ดาวน์โหลด same-origin หรือเว็บ auth/share/payment ที่อนุญาต
 
 ## สัญญาอนุญาต
 
