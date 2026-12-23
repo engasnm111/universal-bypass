@@ -74,6 +74,8 @@
 | Banner rails, promo boxes, and static wrappers | Floating left/right/bottom bars, header banner grids, under-player promo boxes, gambling/shortlink banners | Hides known ad containers with CSS and collapses empty ad-only wrappers when every link targets a blocked host and no prose text exists outside the link |
 | Anti-adblock and anti-DevTools walls | `mdpDeBlocker` blur modals, `adsbygoogle.js` probes, `devtoolsDetector` redirects | Locks `mdpDeBlockerDestroyer` to `true`, creates `#mdp-deblocker-ads`, stubs `devtoolsDetector`, spoofs probe requests, and clears modal/blur state |
 | Direct HLS / custom players with zero ads | Main stream loads in a facade or nested iframe with seek/chapter skip buttons | Never hides facade containers and ignores playback controls (`Skip forward`, `Skip back`, `Skip Intro`) and accessibility skip links |
+| HTML5 tube players (`MGP` / `flashvars_*`, `Fluid Player`, `KVS/KT Player`, `Video.js`, `Plyr`) | Global `flashvars` ad/VAST/pause/popunder keys, `prPuShown`/`puShown` flags, `BetterJsPop` SDK calls, plugin ad configs, pause-ad overlays, camelCase ad wrappers, and player-specific skip buttons | Wraps `fluidPlayer`, `kt_player`, `MGP.createPlayer`, `videojs`, and `Plyr`, strips ad config keys while preserving media streams, locks `prPuShown`/`puShown`, stubs `BetterJsPop`, clicks player skip buttons, and removes pause-ad overlays |
+| Ad-network VAST/API servers and rotating-domain popunders | Non-VAST-path ad-server endpoints, unsolicited `window.open` popups, detached `<a>.click()` popunders, and invisible click-jack overlays | Neutralizes ad-network `fetch`/XHR responses by URL, `Accept`, and `responseType`; blocks known ad-host popups everywhere and unsolicited/video-hijacked rotating-domain popunders on video pages while keeping buttons, downloads, same-origin, and allowlisted auth/share/payment hosts working |
 
 ## Development and testing
 
@@ -129,10 +131,10 @@ universal-bypass/
 ## How it works
 
 1. **Early `MAIN` world injection:** Both `styles.css` and `content.js` run at `document_start` inside the page JavaScript context and all frames before player scripts initialize.
-2. **Global hooks:** Locks `mdpDeBlockerDestroyer` and `PLAYER_PRE_PLAYLIST_ENABLED`, stubs `devtoolsDetector`, creates the `#mdp-deblocker-ads` bait element, and wraps `window.jwplayer` via `Proxy`.
-3. **Network neutralization:** Patches `window.fetch` and `XMLHttpRequest` to return empty `200 OK` responses for ad-slot HTML fragments, anti-adblock probes, VAST/VMAP tags, and known video ad APIs with `responseType`-aware bodies.
-4. **Pre-video and active-video cleanup:** Dismisses `#banners` interstitial modals and banner close buttons even before `<video>` appears, re-evaluates reused overlay links when `href` or `display` changes, collapses ad-only wrappers safely, clicks non-seek skip buttons, and fast-forwards finite-duration ad videos.
-5. **Hostname-scoped popup blocking:** Intercepts `window.open` and link hiding using exact hostname and label matching so normal links containing words like `bet` or `slot` in their path or query string remain intact.
+2. **Global hooks:** Locks `mdpDeBlockerDestroyer`, `PLAYER_PRE_PLAYLIST_ENABLED`, `prPuShown`, and `puShown`, stubs `devtoolsDetector` and `BetterJsPop`, creates the `#mdp-deblocker-ads` bait element, sanitizes `flashvars`/`flashvars_*`, and wraps `window.jwplayer`, `window.fluidPlayer`, `window.kt_player`, `window.MGP.createPlayer`, `window.videojs`, and `window.Plyr` via `Proxy`.
+3. **Network neutralization:** Patches `window.fetch` and `XMLHttpRequest` to return empty `200 OK` responses for ad-slot HTML fragments, anti-adblock probes, VAST/VMAP tags, known video ad APIs, and major ad-network delivery endpoints with `responseType`-aware bodies.
+4. **Low-overhead pre-video and active-video cleanup:** Pauses while `document.hidden`, gates DOM scans with `MutationObserver`, tracks checked anchors via `WeakMap`/`WeakSet`, uses `getElementsByTagName('video')` and combined selector lists, dismisses `#banners` interstitial modals and close buttons, collapses ad-only wrappers safely, removes pause-ad overlays and ad-network iframes, detects camelCase ad containers while ignoring `ad-free`/`no-ads`, clicks non-seek skip buttons, and fast-forwards finite-duration ad videos.
+5. **Smart popup and popunder blocking:** Uses a cached hostname matcher with a relative-URL fast path to block known ad/gambling hosts everywhere, plus video-page guards that block unsolicited `window.open`, detached synthetic `<a>.click()`, and invisible click-jack anchors on rotating domains without breaking buttons, downloads, same-origin links, or allowlisted auth/share/payment hosts.
 
 ## License
 

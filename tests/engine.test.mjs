@@ -335,6 +335,25 @@ class Element {
 
   load() {}
   pause() { this.paused = true; }
+
+  get isConnected() {
+    let cur = this;
+    while (cur) {
+      if (cur.tagName === 'HTML') return true;
+      cur = cur.parentElement;
+    }
+    return false;
+  }
+}
+
+class AnchorElement extends Element {
+  constructor(tagName = 'a', attrs = {}, children = []) {
+    super(tagName, attrs, children);
+  }
+  get href() { return this.getAttribute('href') || ''; }
+  set href(v) { this.setAttribute('href', String(v)); }
+  get target() { return this.getAttribute('target') || ''; }
+  set target(v) { this.setAttribute('target', String(v)); }
 }
 
 class FakeResponse {
@@ -382,16 +401,24 @@ function loadScriptInSandbox(scriptPath, initialChildren = [], href = 'https://w
   htmlEl.appendChild(bodyEl);
   initialChildren.forEach((child) => bodyEl.appendChild(child));
 
+  const docListeners = new Map();
+
   const document = {
     readyState: 'complete',
+    hidden: false,
     documentElement: htmlEl,
     head: headEl,
     body: bodyEl,
-    createElement: (tag) => new Element(tag),
+    createElement: (tag) => (String(tag).toLowerCase() === 'a' ? new AnchorElement('a') : new Element(tag)),
     getElementById: (id) => htmlEl.querySelector(`#${id}`),
+    getElementsByTagName: (tag) => htmlEl.querySelectorAll(tag),
     querySelector: (sel) => htmlEl.querySelector(sel),
     querySelectorAll: (sel) => htmlEl.querySelectorAll(sel),
-    addEventListener: () => {},
+    addEventListener: (type, fn, capture) => {
+      const list = docListeners.get(type) || [];
+      list.push({ fn, capture: Boolean(capture) });
+      docListeners.set(type, list);
+    },
   };
 
   const intervals = [];
@@ -418,6 +445,7 @@ function loadScriptInSandbox(scriptPath, initialChildren = [], href = 'https://w
       return new FakeResponse('NETWORK_OK', { status: 200, headers: { 'Content-Type': 'text/plain' } });
     },
     XMLHttpRequest: FakeXHR,
+    HTMLAnchorElement: AnchorElement,
     DOMParser: FakeDOMParser,
     Response: FakeResponse,
     Event: FakeEvent,
@@ -459,6 +487,40 @@ function loadScriptInSandbox(scriptPath, initialChildren = [], href = 'https://w
     }
   };
 
+  const dispatchMouseDown = (target, isTrusted = true) => {
+    const event = {
+      target,
+      isTrusted,
+      defaultPrevented: false,
+      stopped: false,
+      preventDefault() { this.defaultPrevented = true; },
+      stopImmediatePropagation() { this.stopped = true; },
+    };
+    const listeners = docListeners.get('mousedown') || [];
+    for (const entry of listeners) {
+      if (event.stopped) break;
+      entry.fn(event);
+    }
+    return event;
+  };
+
+  const dispatchClick = (target, isTrusted = true) => {
+    const event = {
+      target,
+      isTrusted,
+      defaultPrevented: false,
+      stopped: false,
+      preventDefault() { this.defaultPrevented = true; },
+      stopImmediatePropagation() { this.stopped = true; },
+    };
+    const listeners = docListeners.get('click') || [];
+    for (const entry of listeners) {
+      if (event.stopped) break;
+      entry.fn(event);
+    }
+    return event;
+  };
+
   return {
     window: windowObj,
     document,
@@ -468,6 +530,8 @@ function loadScriptInSandbox(scriptPath, initialChildren = [], href = 'https://w
     openedPopups,
     runTick,
     flushTimeouts,
+    dispatchMouseDown,
+    dispatchClick,
     timeouts,
   };
 }
@@ -527,6 +591,26 @@ test('extension stylesheet rules and balanced braces', () => {
     '.main-banner:has(> .banner.baner-left)',
     '.main-banner:has(> .banner.baner-center)',
     'div[class^="rIdV-"]',
+    '.mgp_pauseAd',
+    '.mgp_pauseOverlay',
+    '.player_ad',
+    '.adsbytrafficjunky',
+    '.fluid_nonLinear_ad',
+    '.kt_adv',
+    '.exo-native-widget',
+    'ins.eas6a97888e',
+    'iframe[src*="trafficjunky"]',
+    'iframe[src*="adtng.com"]',
+    'iframe[src*="realsrv.com"]',
+    'iframe[src*="tsyndicate.com"]',
+    'iframe[src*="juicyads.com"]',
+    '.xplayer-ads',
+    '.plyr__ads',
+    '.vjs-ima-ad-container',
+    '.wpst-ad',
+    'iframe[src*="adsterra"]',
+    'iframe[src*="propellerads"]',
+    'iframe[src*="monetag"]',
   ]) {
     assert.ok(stripped.includes(required), `missing selector ${required}`);
   }
@@ -541,6 +625,10 @@ test('extension stylesheet rules and balanced braces', () => {
     .filter(Boolean);
   assert.ok(!selectorTokens.includes('.main-banner'), 'must not hide bare .main-banner');
   assert.ok(!selectorTokens.includes('.banner'), 'must not hide bare .banner');
+  assert.ok(!selectorTokens.includes('.mgp_pause'), 'must not hide .mgp_pause');
+  assert.ok(!selectorTokens.includes('.mgp_skip'), 'must not hide .mgp_skip');
+  assert.ok(!selectorTokens.includes('.mgp_adWrapper'), 'must not hide .mgp_adWrapper');
+  assert.ok(!selectorTokens.includes('.fluid_ad_skip_button'), 'must not hide .fluid_ad_skip_button');
 });
 
 for (const target of TARGETS) {
@@ -829,6 +917,430 @@ for (const target of TARGETS) {
     env.flushTimeouts();
     assert.deepEqual(triggered, ['complete']);
   });
+
+  test(`[${target.name}] tube player hooks lock prPuShown and strip ad configs while preserving streams`, () => {
+    const env = loadScriptInSandbox(target.filePath, [], 'https://tube.example/watch/1');
+
+    assert.equal(env.window.prPuShown, true);
+    env.window.prPuShown = false;
+    assert.equal(env.window.prPuShown, true, 'prPuShown must stay locked to true');
+
+    // Fluid Player hook
+    let fluidConfig = null;
+    env.window.fluidPlayer = (_id, opts) => { fluidConfig = opts; };
+    env.window.fluidPlayer('player-el', {
+      layoutControls: { autoPlay: true },
+      vastOptions: { adList: [{ roll: 'preRoll', vastTag: 'https://ad.example/vast.xml' }] },
+    });
+    assert.deepEqual(JSON.parse(JSON.stringify(fluidConfig.vastOptions)), { adList: [] });
+    assert.equal(fluidConfig.layoutControls.autoPlay, true);
+
+    // KVS/KT Player hook
+    let ktConfig = null;
+    env.window.kt_player = (_id, _host, _w, _h, cfg) => { ktConfig = cfg; };
+    env.window.kt_player('kt', '/player', 640, 360, {
+      video_url: 'https://media.example/video.mp4',
+      adv_pre_vast: 'https://ad.example/pre.xml',
+      adv_pause_html: '<div>ad</div>',
+      popunder_url: 'https://pop.example/go',
+    });
+    assert.equal(ktConfig.video_url, 'https://media.example/video.mp4');
+    assert.equal(ktConfig.adv_pre_vast, '');
+    assert.equal(ktConfig.adv_pause_html, '');
+    assert.equal(ktConfig.popunder_url, '');
+
+    // flashvars setter hook
+    env.window.flashvars = {
+      video_alt_url: 'https://media.example/alt.mp4',
+      adv_pre_src: 'https://ad.example/pre.mp4',
+      pauseAd: true,
+    };
+    assert.equal(env.window.flashvars.video_alt_url, 'https://media.example/alt.mp4');
+    assert.equal(env.window.flashvars.adv_pre_src, '');
+    assert.equal(env.window.flashvars.pauseAd, false);
+
+    // MGP.createPlayer and flashvars_* sanitization
+    env.window.flashvars_123456 = {
+      mediaDefinitions: [{ videoUrl: 'https://media.example/main.mp4' }],
+      vast: [{ url: 'https://ad.example/vast' }],
+      ad_roll: { pre: true },
+      pause_ad: '<div>pause</div>',
+    };
+    let capturedMgp = null;
+    env.window.MGP = {};
+    env.window.MGP.createPlayer = (cfg) => { capturedMgp = cfg; };
+    env.window.MGP.createPlayer({
+      video_url: 'https://media.example/m2.mp4',
+      adRoll: [{ id: 1 }],
+      pauseAd: true,
+    });
+    assert.deepEqual(JSON.parse(JSON.stringify(env.window.flashvars_123456.mediaDefinitions)), [{ videoUrl: 'https://media.example/main.mp4' }]);
+    assert.deepEqual(JSON.parse(JSON.stringify(env.window.flashvars_123456.vast)), []);
+    assert.equal('ad_roll' in env.window.flashvars_123456, false);
+    assert.equal(env.window.flashvars_123456.pause_ad, '');
+    assert.equal(capturedMgp.video_url, 'https://media.example/m2.mp4');
+    assert.deepEqual(JSON.parse(JSON.stringify(capturedMgp.adRoll)), []);
+    assert.equal(capturedMgp.pauseAd, false);
+  });
+
+  test(`[${target.name}] ad-network hosts, synthetic anchor popunders, and capture click-jack guard`, () => {
+    const env = loadScriptInSandbox(target.filePath, [], 'https://tube.example/watch/2');
+    const adUrls = [
+      'https://ads.trafficjunky.net/delivery',
+      'https://a.adtng.com/click?z=1',
+      'https://a.realsrv.com/go',
+      'https://tsyndicate.com/pop',
+      'https://poweredby.jads.co/ad',
+      'https://ad.juicyads.com/c',
+      'https://cdn.adspyglass.com/p',
+      'https://s.asg.vid/click',
+      'https://go.popads.net/pop',
+      'https://a.trafficfactory.biz/go',
+      'https://x.twinrdsrv.com/c',
+      'https://xlirdr.com/track',
+      'https://mnaspm.com/track',
+      'https://tsdtocl.com/r',
+      'https://bngpt.com/r',
+    ];
+    const cleanUrls = [
+      'https://media.example/video/1',
+      'https://github.com/engasnm111/universal-bypass',
+    ];
+
+    for (const url of adUrls) {
+      assert.equal(env.window.open(url), null, `window.open should block ${url}`);
+      const a = env.document.createElement('a');
+      a.href = url;
+      a.click();
+      assert.equal(a.clickCount, 0, `synthetic anchor click should block ${url}`);
+
+      const child = env.document.createElement('span');
+      a.appendChild(child);
+      const ev = env.dispatchClick(child);
+      assert.equal(ev.defaultPrevented, true, `capture click should preventDefault for ${url}`);
+      assert.equal(ev.stopped, true, `capture click should stopImmediatePropagation for ${url}`);
+      assert.equal(a.style.display, 'none', `capture click should hide ad anchor for ${url}`);
+    }
+
+    for (const url of cleanUrls) {
+      assert.notEqual(env.window.open(url), null, `window.open should allow ${url}`);
+      const a = env.document.createElement('a');
+      a.href = url;
+      a.click();
+      assert.equal(a.clickCount, 1, `synthetic anchor click should allow ${url}`);
+
+      const child = env.document.createElement('span');
+      a.appendChild(child);
+      const ev = env.dispatchClick(child);
+      assert.equal(ev.defaultPrevented, false, `capture click should allow ${url}`);
+      assert.equal(ev.stopped, false, `capture click should not stop ${url}`);
+    }
+  });
+
+  test(`[${target.name}] ad-network fetch and XHR endpoints neutralize by response type`, async () => {
+    const env = loadScriptInSandbox(target.filePath, [], 'https://tube.example/watch/3');
+
+    for (const url of [
+      'https://ads.trafficjunky.net/tj_ads_video?z=1',
+      'https://syndication.exdynsrv.com/splash.php?idzone=1',
+      'https://a.realsrv.com/video.php?idzone=1',
+    ]) {
+      const res = await env.window.fetch(url);
+      assert.equal(res.status, 200);
+      assert.match(res.headers.get('content-type') || '', /xml/i);
+      assert.match(await res.text(), /<VAST/i);
+    }
+
+    const jsonApi = await env.window.fetch('https://tsyndicate.com/api/v1/direct/1');
+    assert.equal(jsonApi.status, 200);
+    assert.match(jsonApi.headers.get('content-type') || '', /json/i);
+    assert.equal(await jsonApi.text(), '{}');
+
+    const emptyRes = await env.window.fetch('https://a.adtng.com/get/ad?zone=1');
+    assert.equal(emptyRes.status, 200);
+    assert.equal(await emptyRes.text(), '');
+
+    const acceptJsonRes = await env.window.fetch('https://a.adtng.com/get/ad?zone=1', {
+      headers: { Accept: 'application/json' },
+    });
+    assert.equal(acceptJsonRes.status, 200);
+    assert.match(acceptJsonRes.headers.get('content-type') || '', /json/i);
+    assert.equal(await acceptJsonRes.text(), '{}');
+
+    for (const url of [
+      'https://media.example/hls/master.m3u8',
+      'https://github.com/engasnm111/universal-bypass',
+    ]) {
+      const res = await env.window.fetch(url);
+      assert.equal(await res.text(), 'NETWORK_OK', `should pass through ${url}`);
+    }
+    assert.equal(env.networkCalls.length, 2);
+
+    const xhrDoc = new env.window.XMLHttpRequest();
+    xhrDoc.responseType = 'document';
+    xhrDoc.open('GET', 'https://a.adtng.com/get/ad?zone=1');
+    xhrDoc.send();
+    assert.equal(xhrDoc._sentToNetwork, false);
+    assert.equal(xhrDoc.response.parsedType, 'text/xml');
+    assert.match(xhrDoc.responseText, /<VAST/i);
+
+    const xhrPlain = new env.window.XMLHttpRequest();
+    xhrPlain.responseType = '';
+    xhrPlain.open('GET', 'https://a.adtng.com/get/ad?zone=1');
+    xhrPlain.send();
+    assert.equal(xhrPlain._sentToNetwork, false);
+    assert.equal(xhrPlain.status, 200);
+    assert.equal(xhrPlain.responseText, '');
+    assert.match(xhrPlain.getResponseHeader('Content-Type') || '', /text\/plain/i);
+
+    const xhrJson = new env.window.XMLHttpRequest();
+    xhrJson.responseType = 'json';
+    xhrJson.open('GET', 'https://tsyndicate.com/api/v1/direct/1');
+    xhrJson.send();
+    assert.equal(xhrJson._sentToNetwork, false);
+    assert.deepEqual(JSON.parse(JSON.stringify(xhrJson.response)), {});
+
+    for (const rt of ['arraybuffer', 'blob']) {
+      const xhrBin = new env.window.XMLHttpRequest();
+      xhrBin.responseType = rt;
+      xhrBin.open('GET', 'https://a.realsrv.com/video.php?idzone=1');
+      xhrBin.send();
+      assert.equal(xhrBin._sentToNetwork, true, `should pass through ${rt}`);
+    }
+  });
+
+  test(`[${target.name}] camelCase ad containers, tube skip buttons, pause overlays, and negative guards`, () => {
+    const mgpAdVideo = new Element('video', { src: 'https://media.example/a.mp4', duration: 15, currentTime: 0 });
+    const mgpPlayingVideo = new Element('video', { src: 'https://media.example/b.mp4', duration: 20, currentTime: 0 });
+    const adFreeVideo = new Element('video', { src: 'https://media.example/c.mp4', duration: 20, currentTime: 1 });
+    const adminVideo = new Element('video', { src: 'https://media.example/d.mp4', duration: 20, currentTime: 1 });
+    const adaptiveVideo = new Element('video', { src: 'https://media.example/e.mp4', duration: 20, currentTime: 1 });
+    const wrappedMainVideo = new Element('video', { src: 'https://media.example/wrap.mp4', duration: 120, currentTime: 2 });
+
+    const mgpSkip = new Element('button', { class: 'mgp_skip' }, ['Skip']);
+    const fluidSkip = new Element('button', { class: 'fluid_ad_skip_button' }, ['Skip']);
+    const ktSkip = new Element('button', { class: 'kt_imgrc_skip' }, ['Skip']);
+    const trackClose = new Element('button', { 'data-tracking': 'track-close-btn-ad' }, ['Close']);
+    const skipInBtn = new Element('button', { type: 'button' }, ['Skip in 3']);
+
+    const pauseAd = new Element('div', { class: 'mgp_pauseAd' }, ['Pause Ad']);
+    const playerAd = new Element('div', { class: 'player_ad' }, ['Banner Ad']);
+    const tjBox = new Element('div', { class: 'adsbytrafficjunky' }, ['TJ']);
+    const tjIframe = new Element('iframe');
+    tjIframe.setAttribute('src', 'https://ads.trafficjunky.net/frame');
+    const playerAdWrappingVideo = new Element('div', { class: 'player_ad' }, [wrappedMainVideo]);
+
+    const env = loadScriptInSandbox(target.filePath, [
+      new Element('div', { class: 'mgp_adWrapper' }, [mgpAdVideo]),
+      new Element('div', { class: 'mgp_adPlaying' }, [mgpPlayingVideo]),
+      new Element('div', { class: 'ad-free-player' }, [adFreeVideo]),
+      new Element('div', { class: 'adminPanel' }, [adminVideo]),
+      new Element('div', { class: 'adaptivePlayer' }, [adaptiveVideo]),
+      mgpSkip,
+      fluidSkip,
+      ktSkip,
+      trackClose,
+      skipInBtn,
+      pauseAd,
+      playerAd,
+      tjBox,
+      tjIframe,
+      playerAdWrappingVideo,
+    ], 'https://tube.example/watch/4');
+
+    env.runTick();
+    env.runTick();
+    env.runTick();
+
+    assert.equal(mgpAdVideo.muted, true);
+    assert.equal(mgpAdVideo.playbackRate, 16);
+    assert.equal(mgpAdVideo.currentTime, 15);
+    assert.equal(mgpPlayingVideo.muted, true);
+    assert.equal(mgpPlayingVideo.playbackRate, 16);
+    assert.equal(mgpPlayingVideo.currentTime, 20);
+
+    for (const [label, v] of [
+      ['ad-free-player', adFreeVideo],
+      ['adminPanel', adminVideo],
+      ['adaptivePlayer', adaptiveVideo],
+      ['wrappedMainVideo', wrappedMainVideo],
+    ]) {
+      assert.equal(v.muted, false, `${label} must not be muted`);
+      assert.equal(v.playbackRate, 1, `${label} must not be fast-forwarded`);
+    }
+
+    assert.ok(mgpSkip.clickCount >= 1, '.mgp_skip should be clicked');
+    assert.ok(fluidSkip.clickCount >= 1, '.fluid_ad_skip_button should be clicked');
+    assert.ok(ktSkip.clickCount >= 1, '.kt_imgrc_skip should be clicked');
+    assert.ok(trackClose.clickCount >= 1, '[data-tracking="track-close-btn-ad"] should be clicked');
+    assert.ok(skipInBtn.clickCount >= 1, 'Skip in 3 button should be clicked on throttled tick');
+
+    assert.equal(pauseAd.removed, true, '.mgp_pauseAd should be removed');
+    assert.equal(playerAd.removed, true, '.player_ad should be removed');
+    assert.equal(tjBox.removed, true, '.adsbytrafficjunky should be removed');
+    assert.equal(tjIframe.removed, true, 'trafficjunky iframe should be removed');
+    assert.equal(playerAdWrappingVideo.removed, false, '.player_ad wrapping <video> must not be removed');
+  });
+
+  test(`[${target.name}] videojs, Plyr, BetterJsPop, puShown, and expanded ad/gambling hosts`, () => {
+    const env = loadScriptInSandbox(target.filePath, [], 'https://tube.example/watch/5');
+
+    assert.equal(env.window.puShown, true);
+    env.window.puShown = false;
+    assert.equal(env.window.puShown, true, 'puShown must remain locked to true');
+
+    // BetterJsPop stub is harmless
+    assert.doesNotThrow(() => {
+      env.window.BetterJsPop.config({});
+      env.window.BetterJsPop.add('https://pop.example');
+      env.window.BetterJsPop.fire();
+    });
+
+    // Video.js hook strips plugins.vastClient / ima / preroll
+    let vjsOpts = null;
+    env.window.videojs = (_id, opts) => { vjsOpts = opts; return {}; };
+    env.window.videojs('vid', {
+      controls: true,
+      plugins: {
+        vastClient: { adTagUrl: 'https://ad.example/vast' },
+        ima: { adTagUrl: 'https://ad.example/ima' },
+        preroll: { src: 'https://ad.example/pre.mp4' },
+        hlsQualitySelector: { displayCurrentQuality: true },
+      },
+    });
+    assert.equal(vjsOpts.controls, true);
+    assert.equal('vastClient' in vjsOpts.plugins, false);
+    assert.equal('ima' in vjsOpts.plugins, false);
+    assert.equal('preroll' in vjsOpts.plugins, false);
+    assert.deepEqual(vjsOpts.plugins.hlsQualitySelector, { displayCurrentQuality: true });
+
+    // Plyr constructor hook disables ads
+    let plyrOpts = null;
+    class FakePlyr {
+      constructor(_el, opts) { plyrOpts = opts; }
+    }
+    env.window.Plyr = FakePlyr;
+    new env.window.Plyr('#player', {
+      autoplay: true,
+      ads: { enabled: true, tagUrl: 'https://ad.example/vast.xml' },
+    });
+    assert.equal(plyrOpts.autoplay, true);
+    assert.deepEqual(JSON.parse(JSON.stringify(plyrOpts.ads)), { enabled: false, tagUrl: '' });
+
+    // Expanded global popunder and Thai gambling banner hosts
+    const blockedHosts = [
+      'https://ads.adsterra.com/pop',
+      'https://www.highrevenuegate.com/abc',
+      'https://monetag.com/tag',
+      'https://propellerads.com/r',
+      'https://alwingulla.com/88/tag.min.js',
+      'https://cdn.clickadilla.com/p',
+      'https://galaksion.com/go',
+      'https://adcash.com/script',
+      'https://betflik.vip/',
+      'https://slotxo.game/',
+      'https://lin.ee/promo123',
+      'https://propu.sh/123',
+      'https://yldbt.com/x',
+      'https://www.w88.com/',
+      'https://www.fun88.com/',
+    ];
+    for (const url of blockedHosts) {
+      assert.equal(env.window.open(url), null, `should block ${url}`);
+    }
+
+    const allowedHosts = [
+      'https://new8800.org/article',
+      'https://github.com/engasnm111/universal-bypass',
+      'https://online.ee/page',
+    ];
+    for (const url of allowedHosts) {
+      assert.notEqual(env.window.open(url), null, `should allow ${url}`);
+    }
+  });
+
+  test(`[${target.name}] smart rotating-domain popup and popunder blocking preserves legitimate actions`, () => {
+    const video = new Element('video', { src: 'https://media.example/main.mp4', duration: 600 });
+    const btn = new Element('button', { type: 'button' }, ['Help']);
+    const clickjack = new AnchorElement('a', {
+      href: 'https://rotating-xyz-991.top/offer',
+      target: '_blank',
+      style: { position: 'absolute' },
+    });
+    const thumbLink = new AnchorElement('a', {
+      href: 'https://partner.example/page',
+      target: '_blank',
+    }, [new Element('img', { src: 'https://partner.example/x.jpg' })]);
+
+    const env = loadScriptInSandbox(
+      target.filePath,
+      [video, btn, clickjack, thumbLink],
+      'https://tube.example/watch/6'
+    );
+
+    // Unsolicited popup on video page -> blocked
+    assert.equal(env.window.open('https://rotating-xyz-991.top/offer'), null);
+
+    // Click on <video> followed by rotating-domain popup -> blocked
+    env.dispatchMouseDown(video, true);
+    assert.equal(env.window.open('https://rotating-xyz-991.top/offer'), null);
+
+    // Detached synthetic _blank anchor -> blocked
+    const detachedAd = env.document.createElement('a');
+    detachedAd.href = 'https://rotating-xyz-991.top/offer';
+    detachedAd.target = '_blank';
+    detachedAd.click();
+    assert.equal(detachedAd.clickCount, 0);
+
+    // Invisible position:absolute empty _blank click-jack anchor -> prevented, stopped, hidden
+    const cjEvent = env.dispatchClick(clickjack, true);
+    assert.equal(cjEvent.defaultPrevented, true);
+    assert.equal(cjEvent.stopped, true);
+    assert.equal(clickjack.style.display, 'none');
+
+    // Safety check 1: click on <button> followed by popup -> allowed
+    env.dispatchMouseDown(btn, true);
+    assert.notEqual(env.window.open('https://docs.example.com/help'), null);
+
+    // Safety check 2: allowlisted auth/share/payment host -> allowed
+    assert.notEqual(env.window.open('https://accounts.google.com/o/oauth2/auth'), null);
+
+    // Safety check 3: same-origin popup -> allowed
+    assert.notEqual(env.window.open('https://tube.example/next'), null);
+
+    // Safety check 4: detached download anchor -> allowed
+    const downloadAnchor = env.document.createElement('a');
+    downloadAnchor.href = 'https://cdn.example/clip.mp4';
+    downloadAnchor.target = '_blank';
+    downloadAnchor.setAttribute('download', 'clip.mp4');
+    downloadAnchor.click();
+    assert.equal(downloadAnchor.clickCount, 1);
+
+    // Safety check 5: connected thumbnail anchor with <img> -> NOT prevented
+    const thumbEvent = env.dispatchClick(thumbLink, true);
+    assert.equal(thumbEvent.defaultPrevented, false);
+    assert.equal(thumbEvent.stopped, false);
+  });
+
+  test(`[${target.name}] background tab pause and WeakMap clean-link tracking avoid DOM pollution`, () => {
+    const cleanLink = new AnchorElement('a', { href: 'https://github.com/engasnm111/universal-bypass' }, ['Repo']);
+    const adLink = new AnchorElement('a', { href: 'https://ads.adsterra.com/banner' }, ['Ad']);
+    const env = loadScriptInSandbox(target.filePath, [cleanLink, adLink], 'https://tube.example/watch/7');
+
+    // Hidden tab skips scan work
+    env.document.hidden = true;
+    env.runTick();
+    assert.equal(adLink.style.display, '', 'hidden tab must skip ad scan');
+
+    // Visible tab resumes scan work and does not write data-* attributes to clean links
+    env.document.hidden = false;
+    env.runTick();
+    assert.equal(adLink.style.display, 'none', 'visible tab must hide ad link');
+    assert.equal(cleanLink.style.display, '');
+    assert.equal(cleanLink.hasAttribute('data-universal-ad-href'), false, 'clean link must not get dataset attribute');
+    assert.equal(cleanLink.hasAttribute('data-universal-ad-hidden'), false, 'clean link must not get hidden attribute');
+    assert.equal(adLink.hasAttribute('data-universal-ad-href'), false, 'ad link must use WeakMap instead of dataset');
+  });
 }
 
 test('packaging script writes valid zip header and accurate SHA-256 sums', () => {
@@ -889,7 +1401,7 @@ test('release notes parser, classifier, and RELEASE_NOTES.md entries', () => {
   const manifest = JSON.parse(fs.readFileSync(extensionManifestPath, 'utf8'));
   const releaseNotes = fs.readFileSync(path.join(rootDir, 'RELEASE_NOTES.md'), 'utf8');
 
-  for (const tag of ['v1.7.0', 'v1.7.1', `v${manifest.version}`]) {
+  for (const tag of ['v1.7.0', 'v1.7.1', 'v1.7.2', `v${manifest.version}`]) {
     const items = extractHighlights(releaseNotes, tag);
     assert.ok(items.length > 0, `expected RELEASE_NOTES.md highlights for ${tag}`);
   }

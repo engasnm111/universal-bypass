@@ -7,7 +7,7 @@
   const RELEASE_JSON_URL = './release.json';
   const TAMPERMONKEY_CHROME_URL = 'https://chromewebstore.google.com/detail/tampermonkey/dhdgffkkebhmkfjojejmpbldmpobfkfo';
   const TAMPERMONKEY_EDGE_URL = 'https://microsoftedge.microsoft.com/addons/detail/tampermonkey/iikmkjmpaadaobahmlepeloendndfphd';
-  const FALLBACK_VERSION = 'v1.7.2';
+  const FALLBACK_VERSION = 'v1.8.0';
   const FALLBACK_ZIP_URL = `${REPO_URL}/releases/download/${FALLBACK_VERSION}/universal-bypass-extension-${FALLBACK_VERSION}.zip`;
 
   const I18N = {
