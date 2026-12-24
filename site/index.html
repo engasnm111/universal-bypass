@@ -86,7 +86,7 @@
               <div class="card-kicker">Open Source</div>
               <div class="mini-meta-row">
                 <span>MIT</span>
-                <span id="orbit-version">v1.8.1</span>
+                <span id="orbit-version">v1.8.2</span>
                 <span>FREE</span>
               </div>
               <div class="card-title" data-i18n="card4Title">ฟรี โอเพนซอร์ส ตรวจสอบได้</div>
@@ -132,6 +132,8 @@
                 <span class="browser-chip is-active">Chrome</span>
                 <span class="browser-chip">Edge</span>
                 <span class="browser-chip">Firefox</span>
+                <span class="browser-chip">Safari</span>
+                <span class="browser-chip">iOS</span>
                 <span class="browser-chip">Android</span>
               </div>
               <div class="card-title" data-i18n="card8Title">รองรับทั้งคอมและมือถือ</div>
@@ -201,7 +203,7 @@
         <div class="wizard-header reveal-3d">
           <h2 id="wizard-heading">ตัวช่วยติดตั้งแบบกดตามทีละขั้น</h2>
           <p id="wizard-sub">เลือกอุปกรณ์และวิธีที่ต้องการ แล้วทำตามขั้นตอนทีละคลิกจนเสร็จ</p>
-          <p class="release-status is-ready" id="release-status" aria-live="polite">เวอร์ชันล่าสุด: v1.8.1 (พร้อมไฟล์ติดตั้งล่าสุด)</p>
+          <p class="release-status is-ready" id="release-status" aria-live="polite">เวอร์ชันล่าสุด: v1.8.2 (พร้อมไฟล์ติดตั้งล่าสุด)</p>
         </div>
 
         <div class="selector-block reveal-3d" style="--reveal-delay: 0.06s;">
@@ -223,6 +225,10 @@
               <span class="choice-title">Android</span>
               <span class="choice-note" data-i18n="platformAndroidNote">Titanium / Edge Canary / Firefox / Quetta</span>
             </button>
+            <button type="button" class="choice-btn" data-platform="ios" aria-pressed="false">
+              <span class="choice-title">iOS / iPadOS (Safari)</span>
+              <span class="choice-note" data-i18n="platformIosNote">Stay / Userscripts (ฟรี) · Tampermonkey (เสียเงิน)</span>
+            </button>
           </div>
           <p class="detect-note" id="detect-note" aria-live="polite"></p>
         </div>
@@ -230,13 +236,34 @@
         <div class="selector-block reveal-3d" style="--reveal-delay: 0.12s;">
           <p class="selector-label" id="method-label">2. เลือกวิธีติดตั้ง</p>
           <div class="method-tabs" role="tablist" aria-labelledby="method-label">
-            <button type="button" class="method-tab" role="tab" id="tab-userscript" data-method="userscript" aria-selected="true" aria-controls="step-panel">
+            <button type="button" class="method-tab" role="tab" id="tab-userscript" data-method="userscript" data-scope="default" aria-selected="true" aria-controls="step-panel">
               <span class="tab-title" id="tab-userscript-title">วิธีที่ 1: Tampermonkey</span>
               <span class="tab-desc" id="tab-userscript-desc">2 คลิก เร็วสุด อัปเดตอัตโนมัติตาม Release ใหม่</span>
             </button>
-            <button type="button" class="method-tab" role="tab" id="tab-extension" data-method="extension" aria-selected="false" aria-controls="step-panel" tabindex="-1">
+            <button type="button" class="method-tab" role="tab" id="tab-extension" data-method="extension" data-scope="default" aria-selected="false" aria-controls="step-panel" tabindex="-1">
               <span class="tab-title" id="tab-extension-title">วิธีที่ 2: Extension ZIP</span>
               <span class="tab-desc" id="tab-extension-desc">ไม่ต้องลง Tampermonkey รองรับตัวเล่นซ้อนหลายชั้นครบที่สุด</span>
+            </button>
+            <button type="button" class="method-tab" role="tab" id="tab-ios-stay" data-method="ios-stay" data-scope="ios" aria-selected="false" aria-controls="step-panel" tabindex="-1" hidden>
+              <span class="tab-head">
+                <span class="tab-title" id="tab-ios-stay-title">Stay for Safari</span>
+                <span class="tab-badge is-free" id="tab-ios-stay-badge">ฟรี · แนะนำ</span>
+              </span>
+              <span class="tab-desc" id="tab-ios-stay-desc">ฟรีสำหรับฟีเจอร์หลัก วางลิงก์ติดตั้งง่ายสุด ไม่ต้องจัดการไฟล์</span>
+            </button>
+            <button type="button" class="method-tab" role="tab" id="tab-ios-userscripts" data-method="ios-userscripts" data-scope="ios" aria-selected="false" aria-controls="step-panel" tabindex="-1" hidden>
+              <span class="tab-head">
+                <span class="tab-title" id="tab-ios-userscripts-title">Userscripts</span>
+                <span class="tab-badge is-free" id="tab-ios-userscripts-badge">ฟรี 100%</span>
+              </span>
+              <span class="tab-desc" id="tab-ios-userscripts-desc">ฟรีและโอเพนซอร์สทั้งหมด เก็บสคริปต์เป็นไฟล์ในแอป Files</span>
+            </button>
+            <button type="button" class="method-tab" role="tab" id="tab-ios-tampermonkey" data-method="ios-tampermonkey" data-scope="ios" aria-selected="false" aria-controls="step-panel" tabindex="-1" hidden>
+              <span class="tab-head">
+                <span class="tab-title" id="tab-ios-tampermonkey-title">Tampermonkey for Safari</span>
+                <span class="tab-badge is-paid" id="tab-ios-tampermonkey-badge">เสียเงินซื้อแอป</span>
+              </span>
+              <span class="tab-desc" id="tab-ios-tampermonkey-desc">แอปเสียเงินบน App Store เหมาะสำหรับคนที่ซื้อไว้แล้ว อัปเดตอัตโนมัติ</span>
             </button>
           </div>
         </div>

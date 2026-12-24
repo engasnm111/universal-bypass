@@ -522,6 +522,23 @@ function loadScriptInSandbox(scriptPath, initialChildren = [], href = 'https://w
     return event;
   };
 
+  const dispatchTouchStart = (target, isTrusted = true) => {
+    const event = {
+      target,
+      isTrusted,
+      defaultPrevented: false,
+      stopped: false,
+      preventDefault() { this.defaultPrevented = true; },
+      stopImmediatePropagation() { this.stopped = true; },
+    };
+    const listeners = docListeners.get('touchstart') || [];
+    for (const entry of listeners) {
+      if (event.stopped) break;
+      entry.fn(event);
+    }
+    return event;
+  };
+
   return {
     window: windowObj,
     document,
@@ -532,6 +549,7 @@ function loadScriptInSandbox(scriptPath, initialChildren = [], href = 'https://w
     runTick,
     flushTimeouts,
     dispatchMouseDown,
+    dispatchTouchStart,
     dispatchClick,
     timeouts,
   };
@@ -1739,6 +1757,52 @@ for (const target of TARGETS) {
     envTop.runTick();
     assert.equal(topSkip.clickCount, 0, 'top-level page without <video> or <iframe> must not click custom skip');
   });
+
+  test(`[${target.name}] WebKit playbackRate fallback seeks ad video and touchstart tracks gestures`, () => {
+    const adVideo = new Element('video', {
+      src: 'https://cdn.example/preroll.mp4',
+      duration: 15,
+      currentTime: 1,
+      paused: false,
+    });
+    let rate = 1;
+    Object.defineProperty(adVideo, 'playbackRate', {
+      configurable: true,
+      get: () => rate,
+      set: (val) => {
+        if (val > 2) {
+          const err = new Error('playbackRate not supported');
+          err.name = 'NotSupportedError';
+          throw err;
+        }
+        rate = val;
+      },
+    });
+    const playBtn = new Element('button', {}, ['Open external player']);
+
+    const env = loadScriptInSandbox(
+      target.filePath,
+      [adVideo, playBtn],
+      'https://stream.example/watch/ios'
+    );
+    env.runTick();
+
+    assert.equal(adVideo.muted, true, 'ad video must mute even when playbackRate > 2 throws');
+    assert.equal(adVideo.currentTime, 15, 'ad video must seek to duration before setting playbackRate');
+    assert.equal(adVideo.playbackRate, 2, 'playbackRate must fall back cleanly to 2x on WebKit caps');
+
+    assert.doesNotThrow(() => env.runTick(), 'second tick at duration must not throw');
+    assert.equal(adVideo.currentTime, 15, 'currentTime must remain at duration');
+    assert.equal(adVideo.playbackRate, 2, 'playbackRate must stay at 2x');
+
+    env.dispatchTouchStart(adVideo, true);
+    const blockedPopup = env.window.open('https://rotating-pop.example/go', '_blank');
+    assert.equal(blockedPopup, null, 'touchstart on <video> must not allow unsolicited cross-origin popup');
+
+    env.dispatchTouchStart(playBtn, true);
+    const allowedPopup = env.window.open('https://partner-player.example/open', '_blank');
+    assert.ok(allowedPopup, 'touchstart on <button> must preserve intentional cross-origin popup');
+  });
 }
 
 test('packaging script writes valid zip header and accurate SHA-256 sums', () => {
@@ -1796,8 +1860,11 @@ test('interactive install wizard site assets and semantic structure', () => {
   assert.ok(!html.includes('SHA256SUMS.txt'), 'site/index.html must not mention SHA256SUMS.txt');
   assert.ok(!js.includes('SHA256SUMS.txt'), 'site/app.js must not mention SHA256SUMS.txt');
   assert.ok(html.includes(`v${manifest.version}`), 'site/index.html should display current version');
-  for (const plat of ['chrome', 'edge', 'firefox', 'android']) {
+  for (const plat of ['chrome', 'edge', 'firefox', 'android', 'ios']) {
     assert.ok(html.includes(`data-platform="${plat}"`), `missing platform button ${plat}`);
+  }
+  for (const iosTab of ['ios-stay', 'ios-userscripts', 'ios-tampermonkey']) {
+    assert.ok(html.includes(`data-method="${iosTab}"`), `missing iOS tab ${iosTab}`);
   }
   for (const storeUrl of [
     'addons.mozilla.org/en-US/firefox/addon/tampermonkey/',
@@ -1805,6 +1872,9 @@ test('interactive install wizard site assets and semantic structure', () => {
     'com.microsoft.emmx.canary',
     'org.mozilla.firefox',
     'net.quetta.browser',
+    'apps.apple.com/app/id1591620171',
+    'apps.apple.com/app/id1463298887',
+    'apps.apple.com/app/id6738342400',
   ]) {
     assert.ok(js.includes(storeUrl), `site/app.js missing store link ${storeUrl}`);
   }

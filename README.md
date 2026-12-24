@@ -48,6 +48,25 @@
 2. Install Tampermonkey inside that browser and open the 1-click userscript link above (works on all four, including Firefox for Android), OR extract the release `.zip` and tap **Load unpacked** in `chrome://extensions` (or `edge://extensions` on Edge Canary) with **Developer mode** on.
 3. Some mobile browsers unload temporary unpacked extensions when closed, so Tampermonkey is the easiest option for long-term use.
 
+### Option 4: iOS / iPadOS (Safari)
+
+> On iPhone and iPad, Chrome and Edge do not support browser extensions. Use **Safari** with one of the userscript runner apps below.
+
+- **Stay for Safari (Free core, recommended)** ([App Store](https://apps.apple.com/app/id1591620171))
+  1. Install **Stay for Safari** from the App Store (the free tier is enough; Pro is optional).
+  2. Enable it in **Settings → Safari → Extensions → Stay** and allow all websites.
+  3. Open Stay, tap **+ → Link / From URL**, and paste `https://github.com/engasnm111/universal-bypass/releases/latest/download/video-ad-skipper.user.js`.
+  4. Open or refresh your video page in **Safari** (choose **Always Allow** if prompted).
+- **Userscripts (100% Free & Open Source)** ([App Store](https://apps.apple.com/app/id1463298887))
+  1. Install **Userscripts** from the App Store.
+  2. Open the app, choose a scripts folder (**Set Userscripts Directory**), and enable **Settings → Safari → Extensions → Userscripts** for all websites.
+  3. Download [video-ad-skipper.user.js](https://github.com/engasnm111/universal-bypass/releases/latest/download/video-ad-skipper.user.js) in Safari, then move it from **Downloads** into that folder inside the **Files** app.
+  4. Open or refresh your video page in **Safari**. Re-download the file when updating to a new release.
+- **Tampermonkey for Safari (Paid app on App Store)** ([App Store](https://apps.apple.com/app/id6738342400))
+  1. Notice: **Tampermonkey for Safari is a paid app** on the App Store. Use **Stay** or **Userscripts** above if you want a free option.
+  2. Enable it in **Settings → Safari → Extensions → Tampermonkey** and allow all websites.
+  3. Open [video-ad-skipper.user.js](https://github.com/engasnm111/universal-bypass/releases/latest/download/video-ad-skipper.user.js) in Safari and tap **Install** (auto-updates on new releases).
+
 **Usage:** No setup or toolbar icon click is needed. Open or refresh a video page and ads, banners, and popups are handled automatically.
 
 ## Features
