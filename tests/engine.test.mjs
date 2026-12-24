@@ -1542,6 +1542,134 @@ for (const target of TARGETS) {
     envFrameOnly.runTick();
     assert.equal(frameOnlySkip.clickCount, 1, 'explicit ข้ามโฆษณา button must be clicked even without <video>');
   });
+
+  test(`[${target.name}] anchored skip-text matching protects VIP UI and navigating links on iframe pages`, () => {
+    const iframe = new Element('iframe');
+    iframe.setAttribute('src', 'https://inner.example/player');
+
+    const vipBtn = new Element('button', { class: 'btn' }, ['สมัคร VIP ปิดโฆษณา']);
+    const permBtn = new Element('button', {}, ['ปิดโฆษณาถาวร']);
+    const reportBtn = new Element('button', {}, ['แจ้งปัญหาข้ามโฆษณาไม่ได้']);
+    const vipAnchor = new AnchorElement('a', { href: '/vip', class: 'btn' }, ['ปิดโฆษณา']);
+    const nestedVipSpan = new Element('span', { class: 'btn' }, ['ปิดโฆษณา']);
+    const nestedVipBtn = new Element('button', {}, ['สมัคร VIP ', nestedVipSpan]);
+
+    const skipEmojiBtn = new Element('button', { class: 'amber-btn' }, ['ข้ามโฆษณา ⏭']);
+    const skipIconBtn = new Element('button', { class: 'amber-btn' }, [
+      'ข้ามโฆษณา ',
+      new Element('span', { class: 'material-icons' }, ['skip_next']),
+    ]);
+    const hashSkipAnchor = new AnchorElement('a', { href: '#', class: 'btn' }, ['ข้ามโฆษณา']);
+
+    const env = loadScriptInSandbox(
+      target.filePath,
+      [iframe, vipBtn, permBtn, reportBtn, vipAnchor, nestedVipBtn, skipEmojiBtn, skipIconBtn, hashSkipAnchor],
+      'https://wrapper.example/watch/2'
+    );
+    env.runTick();
+
+    assert.equal(vipBtn.clickCount, 0, 'VIP button mentioning ปิดโฆษณา must not be clicked');
+    assert.equal(permBtn.clickCount, 0, 'permanent ad-free button must not be clicked');
+    assert.equal(reportBtn.clickCount, 0, 'issue report button mentioning ข้ามโฆษณา must not be clicked');
+    assert.equal(vipAnchor.clickCount, 0, 'navigating <a> link must not be clicked even with ปิดโฆษณา text');
+    assert.equal(nestedVipBtn.clickCount, 0, 'parent VIP button must not be clicked from inner span');
+    assert.equal(nestedVipSpan.clickCount, 0, 'inner span inside VIP button must not be clicked');
+
+    assert.equal(skipEmojiBtn.clickCount, 1, 'emoji-decorated ข้ามโฆษณา button must be clicked');
+    assert.equal(skipIconBtn.clickCount, 1, 'icon-ligature ข้ามโฆษณา button must be clicked');
+    assert.equal(hashSkipAnchor.clickCount, 1, '<a href="#"> ข้ามโฆษณา link must still be clicked');
+  });
+
+  test(`[${target.name}] active ad video defers synthetic ended until stuck at end`, () => {
+    const activeAdVideo = new Element('video', {
+      src: 'https://cdn.example/preroll.mp4',
+      duration: 15,
+      currentTime: 2,
+      paused: false,
+    });
+    let playCalls = 0;
+    const dispatched = [];
+    activeAdVideo.play = () => {
+      playCalls += 1;
+      return Promise.resolve();
+    };
+    activeAdVideo.dispatchEvent = (ev) => {
+      dispatched.push(ev.type);
+    };
+
+    const env = loadScriptInSandbox(
+      target.filePath,
+      [activeAdVideo],
+      'https://stream.example/embed/active'
+    );
+    env.runTick();
+
+    assert.equal(activeAdVideo.muted, true);
+    assert.equal(activeAdVideo.playbackRate, 16);
+    assert.equal(activeAdVideo.currentTime, 15);
+    assert.equal(playCalls, 0, 'actively playing ad video should not call play()');
+    assert.equal(dispatched.filter((t) => t === 'ended').length, 0, 'tick 1 on active ad video must rely on native ended');
+
+    env.runTick();
+    assert.equal(dispatched.filter((t) => t === 'timeupdate').length, 1, 'stuck ad at end should dispatch timeupdate fallback');
+    assert.equal(dispatched.filter((t) => t === 'ended').length, 1, 'stuck ad at end should dispatch ended fallback');
+  });
+
+  test(`[${target.name}] JWPlayer off('complete') detaches callbacks and rollover config is preserved`, () => {
+    const env = loadScriptInSandbox(target.filePath, [], 'https://stream.example/watch/off-test');
+    let staleCalls = 0;
+    let activeCalls = 0;
+    const staleCb = () => { staleCalls += 1; };
+    const activeCb = () => { activeCalls += 1; };
+    const instance = {
+      on() {},
+      off() {},
+      setup() {},
+    };
+    env.window.jwplayer = () => instance;
+    const p = env.window.jwplayer('player-box');
+    p.on('complete', staleCb);
+    p.on('complete', activeCb);
+    p.off('complete', staleCb);
+
+    p.setup({ sources: [{ file: 'https://cdn.example/ad1.mp4', label: 'AD' }] });
+    env.flushTimeouts();
+    assert.equal(staleCalls, 0, 'detached complete callback must not run');
+    assert.equal(activeCalls, 1, 'remaining complete callback must run');
+
+    p.off('complete');
+    p.setup({ sources: [{ file: 'https://cdn.example/ad2.mp4', label: 'AD' }] });
+    env.flushTimeouts();
+    assert.equal(activeCalls, 1, 'off("complete") must clear all captured complete callbacks');
+
+    let receivedKtConfig = null;
+    env.window.kt_player = (_id, cfg) => { receivedKtConfig = cfg; };
+    env.window.kt_player('kt_box', {
+      adRoll: 'https://ads.example/roll.xml',
+      ad_roll: 'https://ads.example/roll2.xml',
+      rollover: { url: 'https://media.example/thumbs.vtt' },
+    });
+    assert.equal(receivedKtConfig.adRoll, '');
+    assert.equal(receivedKtConfig.ad_roll, '');
+    assert.deepEqual(
+      JSON.parse(JSON.stringify(receivedKtConfig.rollover)),
+      { url: 'https://media.example/thumbs.vtt' },
+      'rollover thumbnail metadata must be preserved'
+    );
+
+    let receivedFluidConfig = null;
+    env.window.fluidPlayer = (_id, cfg) => { receivedFluidConfig = cfg; };
+    env.window.fluidPlayer('fp_box', {
+      adRoll: 'https://ads.example/fp.xml',
+      rollover: { url: 'https://media.example/fp-thumbs.vtt' },
+    });
+    assert.equal(receivedFluidConfig.adRoll, '');
+    assert.deepEqual(
+      JSON.parse(JSON.stringify(receivedFluidConfig.rollover)),
+      { url: 'https://media.example/fp-thumbs.vtt' },
+      'fluidPlayer rollover metadata must be preserved'
+    );
+  });
 }
 
 test('packaging script writes valid zip header and accurate SHA-256 sums', () => {

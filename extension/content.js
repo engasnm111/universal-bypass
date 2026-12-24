@@ -154,7 +154,7 @@
 
     const PLAYER_AD_CONFIG_KEYS = [
         'vast', 'vastUrl', 'vastTag', 'vast_url', 'vast_tag',
-        'ad_roll', 'adRoll', 'adRolls', 'ad_rolls', 'rollover',
+        'ad_roll', 'adRoll', 'adRolls', 'ad_rolls',
         'preroll', 'preRoll', 'postroll', 'postRoll', 'midroll', 'midRoll',
         'pause_ad', 'pauseAd', 'pauseAds', 'ad_pause', 'ad_start', 'ad_end',
         'advertising', 'adschedule', 'adSchedule', 'adConfig', 'ad_config', 'adList',
@@ -262,6 +262,24 @@
             playerInstance.once = function (eventName, cb) {
                 if (eventName === 'complete') recordCompleteCallback(cb, true);
                 return originalOnce.apply(this, arguments);
+            };
+        }
+
+        if (typeof playerInstance.off === 'function') {
+            const originalOff = playerInstance.off;
+            playerInstance.off = function (eventName, cb) {
+                if (!eventName) {
+                    completeCallbacks.length = 0;
+                } else if (eventName === 'complete') {
+                    if (typeof cb !== 'function') {
+                        completeCallbacks.length = 0;
+                    } else {
+                        for (let i = completeCallbacks.length - 1; i >= 0; i--) {
+                            if (completeCallbacks[i].fn === cb) completeCallbacks.splice(i, 1);
+                        }
+                    }
+                }
+                return originalOff.apply(this, arguments);
             };
         }
 
@@ -1194,7 +1212,27 @@
     const SKIP_NON_AD_RE = /skip\s*(to)?\s*(content|main|navigation|nav|search|footer)|skip[-_\s]*(back|backward|forward|rewind|ahead|next|prev|previous|sec|second|10|15|30|intro|outro|recap|credits|opening|ending|chapter|episode|track)|(back|backward|forward|rewind|seek|next|prev|previous|intro|outro|recap|credits)[-_\s]*skip/i;
     const INTERSTITIAL_CLOSE_RE = /^(ปิดและดูหนัง|ปิดโฆษณา|ปิดและเล่น|เข้าสู่ตัวเล่น|ปิดเพื่อดูคลิป|ปิดและดูคลิป|ดูคลิปต่อ|ข้ามโฆษณานี้|กดเพื่อข้าม|ปิดป้ายโฆษณา|Close\s+and\s+Watch|Close\s+Ad)/i;
     const SKIP_BUTTON_TEXT_RE = /^(ข้ามโฆษณา|ข้ามโฆษณานี้|กดข้ามได้ใน|ข้ามได้ใน|ข้าม|กดข้าม|กดเพื่อข้าม|ปิดเพื่อดูคลิป|ปิดและดูคลิป|ดูคลิปต่อ|ปิดป้ายโฆษณา|Skip\s+Ad|Skip\s+in|Skip|Close\s+Ad|Close\s+Advertisement)/i;
-    const EXPLICIT_AD_SKIP_TEXT_RE = /(ข้ามโฆษณานี้|ข้ามโฆษณาใน|ข้ามโฆษณา|กดข้ามโฆษณา|กดข้ามได้ใน|ข้ามได้ใน|ข้ามใน\s*\d|ปิดโฆษณา|ปิดและดูหนัง|ปิดเพื่อดูคลิป|ปิดและดูคลิป|skip\s+ad\b|skip\s+ads\b|skip\s+in\s+\d|close\s+ad\b|close\s+advertisement)/i;
+    const EXPLICIT_SKIP_ICON_LIGATURE_RE = /\b(skip_next|fast_forward|play_arrow|close|clear|chevron_right|arrow_forward|navigate_next)\b/gi;
+    const EXPLICIT_SKIP_DECORATIVE_RE = /[▶►▸⏭⏩»›>→⇒×✕✖✗•|[\]()\uFE0F]+/g;
+    const EXPLICIT_AD_SKIP_CLEAN_RE = /^(ข้ามโฆษณานี้|ข้ามโฆษณา(\s*(ใน)?\s*\d*\s*(วิ|วินาที|s)?)?|กดข้ามโฆษณา|กดข้ามได้ใน\s*\d*\s*(วิ|วินาที|s)?|ข้ามได้ใน\s*\d*\s*(วิ|วินาที|s)?|ข้ามใน\s*\d+\s*(วิ|วินาที|s)?|ปิดโฆษณา|ปิดและดูหนัง|ปิดเพื่อดูคลิป|ปิดและดูคลิป|skip\s+ads?(\s+in\s+\d+\s*(s|sec|seconds?)?)?|skip\s+in\s+\d+\s*(s|sec|seconds?)?|close\s+ads?|close\s+advertisement)$/i;
+
+    function isExplicitAdSkipText(rawText) {
+        if (!rawText || rawText.length > 45) return false;
+        const cleaned = rawText
+            .replace(EXPLICIT_SKIP_ICON_LIGATURE_RE, ' ')
+            .replace(EXPLICIT_SKIP_DECORATIVE_RE, ' ')
+            .replace(/\s+/g, ' ')
+            .trim();
+        if (!cleaned) return false;
+        return EXPLICIT_AD_SKIP_CLEAN_RE.test(cleaned);
+    }
+
+    function isNavigatingAnchor(el) {
+        if (!el || (el.tagName || '').toUpperCase() !== 'A') return false;
+        const href = ((el.getAttribute && el.getAttribute('href')) || '').trim();
+        if (!href || href.charAt(0) === '#' || /^javascript:/i.test(href)) return false;
+        return true;
+    }
     const EXPLICIT_SKIP_FAST_SELECTORS = 'button, [role="button"], [onclick], [class*="skip" i], [id*="skip" i], [class*="btn" i]';
     const EXPLICIT_SKIP_BROAD_SELECTORS = 'button, a, [role="button"], [onclick], [class*="skip" i], [id*="skip" i], [class*="ad" i], [id*="ad" i], [class*="btn" i], [class*="close" i]';
     const ACTIVE_AD_SKIP_CONTROLS = '#skipAdBtn, #skip-ads-btn, .skipads, .videoAdUiSkipButton, .ytp-ad-skip-button, .mgp_skip, .fluid_ad_skip_button, .kt_imgrc_skip, .skip-btn[onclick*="skipAd"], div[id^="skip-"][onclick*="skipAd"]';
@@ -1321,7 +1359,7 @@
                 childList: true,
                 subtree: true,
                 attributes: true,
-                attributeFilter: ['href', 'src', 'class', 'style']
+                attributeFilter: ['href', 'src', 'class', 'style', 'disabled', 'aria-disabled']
             });
         } catch (e) { }
     }
@@ -1387,7 +1425,8 @@
         if (el.style && el.style.display === 'none') return false;
         if (el.querySelector && el.querySelector('video, iframe')) return false;
         const text = (el.textContent || '').trim();
-        if (text.length > 0 && text.length <= 45 && EXPLICIT_AD_SKIP_TEXT_RE.test(text)) {
+        if (isExplicitAdSkipText(text)) {
+            if (isNavigatingAnchor(el)) return false;
             return isElementVisible(el);
         }
         if ((el.tagName || '').toUpperCase() === 'A') {
@@ -1416,7 +1455,7 @@
                 const kid = kids[i];
                 if (kid.querySelector && kid.querySelector('video, iframe')) continue;
                 const kidText = (kid.textContent || '').trim();
-                if (kidText.length > 0 && kidText.length <= 45 && EXPLICIT_AD_SKIP_TEXT_RE.test(kidText)) {
+                if (isExplicitAdSkipText(kidText)) {
                     matchingChild = kid;
                     break;
                 }
@@ -1438,7 +1477,7 @@
             const el = candidates[i];
             if (!el || (el.querySelector && el.querySelector('video, iframe'))) continue;
             const text = (el.textContent || '').trim();
-            if (text.length === 0 || text.length > 45 || !EXPLICIT_AD_SKIP_TEXT_RE.test(text)) continue;
+            if (!isExplicitAdSkipText(text)) continue;
 
             const inner = findInnermostExplicitSkip(el);
             const closestInteractive = (inner && typeof inner.closest === 'function')
@@ -1448,6 +1487,8 @@
                 ? closestInteractive
                 : inner;
             if (!target || seen.has(target)) continue;
+            if (isNavigatingAnchor(target)) continue;
+            if (target !== inner && !isExplicitAdSkipText((target.textContent || '').trim())) continue;
             if (target.style && target.style.display === 'none') continue;
             if (!isElementVisible(target)) continue;
 
@@ -1644,12 +1685,14 @@
                 if (!looksLikeAdVideo(v, hasScopedAdSkip)) continue;
                 try {
                     const hasFiniteDuration = Number.isFinite(v.duration) && v.duration > 0;
+                    const wasPaused = Boolean(v.paused);
+                    const wasAtEnd = hasFiniteDuration && v.currentTime >= v.duration - 0.25;
                     const needsAction = !v.muted || v.playbackRate !== 16.0 || (hasFiniteDuration && v.currentTime < v.duration);
                     v.muted = true;
                     v.playbackRate = 16.0;
                     if (hasFiniteDuration) {
                         v.currentTime = v.duration;
-                        if (v.paused && typeof v.play === 'function') {
+                        if (wasPaused && typeof v.play === 'function') {
                             try {
                                 const playPromise = v.play();
                                 if (playPromise && typeof playPromise.catch === 'function') {
@@ -1657,7 +1700,7 @@
                                 }
                             } catch (playErr) { }
                         }
-                        if (typeof v.dispatchEvent === 'function' && typeof Event === 'function') {
+                        if ((wasPaused || wasAtEnd) && typeof v.dispatchEvent === 'function' && typeof Event === 'function') {
                             const now = Date.now();
                             if (now - (_dispatchedAdEndedAt.get(v) || 0) > 800) {
                                 _dispatchedAdEndedAt.set(v, now);
