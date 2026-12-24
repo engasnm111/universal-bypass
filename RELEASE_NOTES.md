@@ -4,6 +4,11 @@ Curated, version-specific release highlights are maintained in this file. Every 
 
 Keep entries factual and omit specific third-party streaming website domains or URLs.
 
+### What's new in v1.8.3
+
+- **Safari `unsafeWindow` / `@inject-into page` and late-injected JWPlayer fallback.** Target `unsafeWindow` when present and add `@inject-into page` in the generated userscript for Safari userscript managers, detect `.jw-flag-ads` ad containers and `.jw-skip` controls, and invoke `jwplayer().skipAd()` when a pre-roll ad is already active.
+- **Additional banner cleanup and iOS Safari permissions guidance.** Hide `.watch-bnn`, `#head_ass`, `#adsR`, and floating side banner containers plus additional regional gambling hosts, and clarify in the Install Wizard and READMEs that iOS Safari requires `Settings → Safari → Extensions → All Websites → Allow` so cross-origin player iframes are covered.
+
 ### What's new in v1.8.2
 
 - **iOS / iPadOS Safari playback and touch hardening.** Isolate `currentTime = duration` seeking from `playbackRate` with a `16x -> 4x -> 2x` fallback so WebKit rate limits never block ad skipping, and track passive `touchstart` gestures so legitimate taps are preserved on mobile video pages.

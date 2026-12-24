@@ -654,6 +654,7 @@
         'df-play', 'happyluke', 'income88', 'ssgame', 'ricco289', 'sbfplay', 'x-venus', 'namdee',
         'boston777', 'mahagame', 'hydra888', 'juad888', 'panama888', 'jinda888', 'ufazeed', 'lotto432',
         'lottovip', 'paruay', 'miracle55', 'mammoth88', 'phet168', 'ufaatk',
+        'dooball168', 'funky99',
         'nekoatk', 'javzaza', 'cdnbm168', 'cdend'
     ];
     // Short labels matched as complete hostname labels to avoid substring false positives
@@ -809,7 +810,7 @@
             const isWrapperCandidate =
                 (node.tagName || '').toUpperCase() === 'LI' ||
                 hasAdNameToken(node) ||
-                (typeof node.matches === 'function' && node.matches('.banner, .player-promo-box, .au-ad, .Anadvertisement0, [class*="Anadvertisement"], [class^="rIdV-"]'));
+                (typeof node.matches === 'function' && node.matches('.banner, .player-promo-box, .au-ad, .watch-bnn, .Anadvertisement0, [class*="Anadvertisement"], [class^="rIdV-"]'));
             if (!isWrapperCandidate) continue;
 
             const links = node.querySelectorAll ? Array.from(node.querySelectorAll('a[href]')) : [];
@@ -1197,7 +1198,7 @@
         // คอนเทนเนอร์ที่รู้จักจากของเดิมและตัวเล่น HTML5 ยอดนิยม
         if (v.closest('#player_content') || v.closest('#preroll-container') ||
             v.closest('#kokora') || v.id === 'preroll-video' ||
-            v.closest('.mgp_ad, .mgp_adWrapper, .mgp_adContainer, .vast-container, .fluid_ad_container, .kt_adv')) {
+            v.closest('.jw-flag-ads, .mgp_ad, .mgp_adWrapper, .mgp_adContainer, .vast-container, .fluid_ad_container, .kt_adv')) {
             return true;
         }
 
@@ -1235,7 +1236,7 @@
     }
     const EXPLICIT_SKIP_FAST_SELECTORS = 'button, [role="button"], [onclick], [class*="skip" i], [id*="skip" i], [class*="btn" i]';
     const EXPLICIT_SKIP_BROAD_SELECTORS = 'button, a, [role="button"], [onclick], [class*="skip" i], [id*="skip" i], [class*="ad" i], [id*="ad" i], [class*="btn" i], [class*="close" i]';
-    const ACTIVE_AD_SKIP_CONTROLS = '#skipAdBtn, #skip-ads-btn, .skipads, .videoAdUiSkipButton, .ytp-ad-skip-button, .mgp_skip, .fluid_ad_skip_button, .kt_imgrc_skip, .skip-btn[onclick*="skipAd"], div[id^="skip-"][onclick*="skipAd"]';
+    const ACTIVE_AD_SKIP_CONTROLS = '#skipAdBtn, #skip-ads-btn, .skipads, .videoAdUiSkipButton, .ytp-ad-skip-button, .jw-skip, .mgp_skip, .fluid_ad_skip_button, .kt_imgrc_skip, .skip-btn[onclick*="skipAd"], div[id^="skip-"][onclick*="skipAd"]';
     const _dispatchedAdEndedAt = new WeakMap();
 
     const BLOCKING_OVERLAY_SELECTORS = [
@@ -1659,6 +1660,16 @@
 
             const explicitSkip = clickExplicitAdSkipControls(true, shouldScanDom || (_textScanTick % 2 === 0), clickedThisTick);
             if (explicitSkip.clicked) acted = true;
+
+            if (typeof window.jwplayer === 'function' && document.querySelector('.jw-flag-ads')) {
+                try {
+                    const jw = window.jwplayer();
+                    if (jw && typeof jw.skipAd === 'function') {
+                        jw.skipAd();
+                        acted = true;
+                    }
+                } catch (e) { }
+            }
 
             // Throttled text and attribute scan (~1s) to avoid layout churn on mobile
             if (++_textScanTick % 3 === 0) {

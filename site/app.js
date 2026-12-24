@@ -15,7 +15,7 @@
   const IOS_STAY_URL = 'https://apps.apple.com/app/id1591620171';
   const IOS_USERSCRIPTS_URL = 'https://apps.apple.com/app/id1463298887';
   const IOS_TAMPERMONKEY_URL = 'https://apps.apple.com/app/id6738342400';
-  const FALLBACK_VERSION = 'v1.8.2';
+  const FALLBACK_VERSION = 'v1.8.3';
   const FALLBACK_ZIP_URL = `${REPO_URL}/releases/download/${FALLBACK_VERSION}/universal-bypass-extension-${FALLBACK_VERSION}.zip`;
 
   const I18N = {
@@ -216,13 +216,13 @@
           {
             title: isTh ? 'เลือกโฟลเดอร์และเปิดสิทธิ์ใน Safari' : 'Set folder and enable Safari extension',
             body: isTh
-              ? 'เปิดแอป Userscripts แล้วกด Set Userscripts Directory เพื่อเลือกโฟลเดอร์เก็บสคริปต์ (เช่น บน iPhone หรือ iCloud Drive) จากนั้นไปที่ การตั้งค่า (Settings) → Safari → ส่วนขยาย (Extensions) → Userscripts แล้วเปิดใช้งานและเลือกอนุญาตทุกเว็บไซต์'
-              : 'Open Userscripts and tap Set Userscripts Directory (On My iPhone or iCloud Drive). Then enable Settings → Safari → Extensions → Userscripts and allow all websites.',
+              ? 'เปิดแอป Userscripts แล้วกด Set Userscripts Directory เพื่อเลือกโฟลเดอร์เก็บสคริปต์ (เช่น บน iPhone หรือ iCloud Drive) จากนั้นไปที่ การตั้งค่า (Settings) → Apps → Safari → ส่วนขยาย (Extensions) → Userscripts แล้วเปิดใช้งานและเลือกอนุญาตทุกเว็บไซต์'
+              : 'Open Userscripts and tap Set Userscripts Directory (On My iPhone or iCloud Drive). Then enable Settings → Apps → Safari → Extensions → Userscripts and set All Websites to Allow.',
             note: {
-              type: 'info',
+              type: 'warning',
               text: isTh
-                ? 'Chrome และ Edge บน iOS ไม่รองรับส่วนขยาย ต้องใช้งานผ่าน Safari เท่านั้น'
-                : 'Chrome and Edge on iOS cannot load extensions. Use Safari instead.',
+                ? 'สำคัญมาก: การเปิดสวิตช์แค่ในหน้า Manage Extensions ของ Safari ยังไม่พอ ต้องเข้าไปตั้ง All Websites / Other Websites → Allow ในหน้า Settings → Apps → Safari → Extensions เพื่อให้ทำงานในตัวเล่นวิดีโอ (iframe ข้ามโดเมน) จากนั้นปัดปิดแอป Safari แล้วเปิดใหม่ 1 ครั้ง'
+                : 'Important: toggling Userscripts on inside Safari Manage Extensions is not enough. Set All Websites / Other Websites → Allow in Settings → Apps → Safari → Extensions so cross-origin video iframes work, then force-close and reopen Safari once.',
             },
           },
           {
@@ -264,10 +264,16 @@
             },
           },
           {
-            title: isTh ? 'เปิดสิทธิ์ใน Settings → Safari → Extensions' : 'Enable in Settings → Safari → Extensions',
+            title: isTh ? 'เปิดสิทธิ์ใน Settings → Apps → Safari → Extensions' : 'Enable in Settings → Apps → Safari → Extensions',
             body: isTh
-              ? 'ไปที่ การตั้งค่า (Settings) → Safari → ส่วนขยาย (Extensions) → Tampermonkey เปิดสวิตช์ใช้งานและเลือกอนุญาตทุกเว็บไซต์'
-              : 'Open Settings → Safari → Extensions → Tampermonkey, turn it on, and allow access on all websites.',
+              ? 'ไปที่ การตั้งค่า (Settings) → Apps → Safari → ส่วนขยาย (Extensions) → Tampermonkey เปิดสวิตช์ใช้งานและเลือก All Websites / Other Websites → Allow (อนุญาต)'
+              : 'Open Settings → Apps → Safari → Extensions → Tampermonkey, turn it on, and set All Websites / Other Websites → Allow.',
+            note: {
+              type: 'warning',
+              text: isTh
+                ? 'สำคัญมาก: การเปิดสวิตช์แค่ในหน้า Manage Extensions ของ Safari ยังไม่พอ ต้องตั้ง All Websites → Allow ใน Settings เพื่อไม่ให้ Safari บล็อกสคริปต์ในตัวเล่นวิดีโอ (iframe ข้ามโดเมน) จากนั้นปัดปิด Safari แล้วเปิดใหม่ 1 ครั้ง'
+                : 'Important: toggling Tampermonkey inside Safari Manage Extensions is not enough. Set All Websites → Allow in Settings so cross-origin video iframes work, then force-close and reopen Safari once.',
+            },
           },
           {
             title: isTh ? 'ติดตั้งสคริปต์และกด Install' : 'Open the link and tap Install',
@@ -307,10 +313,16 @@
           },
         },
         {
-          title: isTh ? 'เปิดสิทธิ์ใน Settings → Safari → Extensions' : 'Enable in Settings → Safari → Extensions',
+          title: isTh ? 'เปิดสิทธิ์ใน Settings → Apps → Safari → Extensions' : 'Enable in Settings → Apps → Safari → Extensions',
           body: isTh
-            ? 'ไปที่ การตั้งค่า (Settings) → Safari → ส่วนขยาย (Extensions) → Stay เปิดสวิตช์ใช้งานและเลือกอนุญาตทุกเว็บไซต์'
-            : 'Open Settings → Safari → Extensions → Stay, switch it on, and allow access on all websites.',
+            ? 'ไปที่ การตั้งค่า (Settings) → Apps → Safari → ส่วนขยาย (Extensions) → Stay เปิดสวิตช์ใช้งานและเลือก All Websites / Other Websites → Allow (อนุญาต)'
+            : 'Open Settings → Apps → Safari → Extensions → Stay, switch it on, and set All Websites / Other Websites → Allow.',
+          note: {
+            type: 'warning',
+            text: isTh
+              ? 'สำคัญมาก: การเปิดสวิตช์แค่ในหน้า Manage Extensions ของ Safari จะยังปล่อยให้ Safari บล็อกสคริปต์ในตัวเล่นวิดีโอ (iframe ข้ามโดเมน) ต้องตั้ง All Websites / Other Websites → Allow ในหน้า Settings แล้วปัดปิดแอป Safari เปิดใหม่ 1 ครั้ง'
+              : 'Important: enabling Stay inside Safari Manage Extensions alone leaves cross-origin video iframes blocked. Set All Websites / Other Websites → Allow in Settings, then force-close and reopen Safari once.',
+          },
         },
         {
           title: isTh ? 'เพิ่มสคริปต์จากลิงก์ในแอป Stay' : 'Add the script URL in Stay',

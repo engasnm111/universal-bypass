@@ -51,6 +51,8 @@
 ### วิธีที่ 4: iOS / iPadOS (Safari)
 
 > บน iPhone และ iPad เบราว์เซอร์ Chrome และ Edge ไม่รองรับส่วนขยาย ต้องใช้งานผ่าน **Safari** คู่กับแอปด้านล่าง
+>
+> **สำคัญมาก:** การเปิดสวิตช์แค่ในเมนู **Manage Extensions** ของ Safari ยังไม่เพียงพอสำหรับตัวเล่นวิดีโอใน iframe ข้ามโดเมน ต้องเข้าไปที่ **การตั้งค่า (Settings) → Apps → Safari → ส่วนขยาย (Extensions) → [ชื่อแอป] → All Websites / Other Websites → Allow (อนุญาต)** แล้วปัดปิดแอป Safari เปิดใหม่ 1 ครั้ง
 
 - **Stay for Safari (ฟรีในฟีเจอร์หลัก · แนะนำ)** ([App Store](https://apps.apple.com/app/id1591620171))
   1. ดาวน์โหลด **Stay for Safari** จาก App Store (ใช้เวอร์ชันฟรีได้เลย ไม่ต้องซื้อ Pro)
