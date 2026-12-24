@@ -19,11 +19,9 @@
 .ad-overlay,
 .player-overlay,
 
-/* --- 3. เลเยอร์ครอบดักคลิกตัวเล่นสตรีมมิ่ง, ป๊อปอัปตอนหยุดเล่น & ปุ่มนับเวลาถอยหลัง --- */
+/* --- 3. เลเยอร์ครอบดักคลิกตัวเล่นสตรีมมิ่งและป๊อปอัปตอนหยุดเล่น --- */
 .overlay[onclick*="window.open"],
 div[id^="overlay-"],
-div[id^="skip-"],
-.skip-btn,
 #adStop,
 div.rek:has(> .rek_close),
 .pppx,
@@ -65,6 +63,13 @@ ins[data-zoneid][class^="eas"],
 /* --- 6. แบนเนอร์รูปภาพโฆษณาในโซนเนื้อหา --- */
 .imgAnadvertisement,
 div[class*="imgAnadvertisement"],
+div[class*="Anadvertisement"],
+div.figure02:has(> div[class*="Anadvertisement"]),
+div.film-details > a[rel~="sponsored"][target="_blank"],
+div.film-icerik > a[rel~="sponsored"][target="_blank"],
+div.film-iframe-alt > a[rel~="sponsored"][target="_blank"],
+a[rel~="sponsored"][target="_blank"]:has(> img[src*="namdee.online"]),
+img[src*="namdee.online"],
 div.img > a[target="_blank"],
 div.img01 > a[target="_blank"],
 

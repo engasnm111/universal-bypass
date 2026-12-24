@@ -20,11 +20,11 @@
 
 ### Option 1: 2-click install with Tampermonkey (fastest, auto-updates on new GitHub Releases)
 
-1. Install Tampermonkey on [Chrome / Brave / Opera](https://chromewebstore.google.com/detail/tampermonkey/dhdgffkkebhmkfjojejmpbldmpobfkfo) or [Microsoft Edge](https://microsoftedge.microsoft.com/addons/detail/tampermonkey/iikmkjmpaadaobahmlepeloendndfphd).
+1. Install Tampermonkey on [Chrome / Brave / Opera](https://chromewebstore.google.com/detail/tampermonkey/dhdgffkkebhmkfjojejmpbldmpobfkfo), [Microsoft Edge](https://microsoftedge.microsoft.com/addons/detail/tampermonkey/iikmkjmpaadaobahmlepeloendndfphd), or [Firefox](https://addons.mozilla.org/en-US/firefox/addon/tampermonkey/).
 2. Click [Install video-ad-skipper.user.js](https://github.com/engasnm111/universal-bypass/releases/latest/download/video-ad-skipper.user.js).
 3. Click **Install** in the Tampermonkey tab. Done.
 
-> On Tampermonkey 5.3+, if scripts do not run, turn on **Developer mode** (`chrome://extensions` or `edge://extensions`) and **Allow User Scripts** in Tampermonkey's extension details.
+> On Tampermonkey 5.3+ (Chrome/Edge/Brave/Opera), if scripts do not run, turn on **Developer mode** (`chrome://extensions` or `edge://extensions`) and **Allow User Scripts** in Tampermonkey's extension details. Firefox does not require this extra toggle.
 
 <details>
 <summary>Manual copy-paste install</summary>
@@ -42,11 +42,11 @@
 3. Open `chrome://extensions` (Chrome/Brave) or `edge://extensions` (Edge) and switch **Developer mode** ON.
 4. Click **Load unpacked** and choose the extracted folder containing `manifest.json` (not the `.zip` file). Done.
 
-### Option 3: Android (Chromium 111+ browsers with extension support)
+### Option 3: Android (browsers with extension support)
 
-1. Use a mobile browser that supports extensions or Tampermonkey (stock Chrome and Edge on Android do not).
-2. Extract the release `.zip` and click **Load unpacked** in `chrome://extensions` with **Developer mode** ON, or enable **Allow User Scripts** in Tampermonkey 5.3+ and open the 1-click userscript link above.
-3. Note that userscripts cannot match `about:blank` iframes, and some mobile browsers clear unpacked extensions on restart.
+1. Stock Chrome and Edge on Android do not support extensions. Install one of these from Google Play: [Titanium Browser](https://play.google.com/store/apps/details?id=com.jqssun.titanium), [Microsoft Edge Canary](https://play.google.com/store/apps/details?id=com.microsoft.emmx.canary), [Firefox](https://play.google.com/store/apps/details?id=org.mozilla.firefox), or [Quetta Browser](https://play.google.com/store/apps/details?id=net.quetta.browser).
+2. Install Tampermonkey inside that browser and open the 1-click userscript link above (works on all four, including Firefox for Android), OR extract the release `.zip` and tap **Load unpacked** in `chrome://extensions` (or `edge://extensions` on Edge Canary) with **Developer mode** on.
+3. Some mobile browsers unload temporary unpacked extensions when closed, so Tampermonkey is the easiest option for long-term use.
 
 **Usage:** No setup or toolbar icon click is needed. Open or refresh a video page and ads, banners, and popups are handled automatically.
 

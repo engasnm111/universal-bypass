@@ -473,6 +473,7 @@ function loadScriptInSandbox(scriptPath, initialChildren = [], href = 'https://w
   };
   windowObj.window = windowObj;
   windowObj.self = windowObj;
+  windowObj.top = windowObj;
 
   vm.runInNewContext(code, windowObj, { filename: scriptPath });
 
@@ -611,6 +612,11 @@ test('extension stylesheet rules and balanced braces', () => {
     'iframe[src*="adsterra"]',
     'iframe[src*="propellerads"]',
     'iframe[src*="monetag"]',
+    'div[class*="Anadvertisement"]',
+    'div.film-details > a[rel~="sponsored"][target="_blank"]',
+    'div.film-icerik > a[rel~="sponsored"][target="_blank"]',
+    'div.film-iframe-alt > a[rel~="sponsored"][target="_blank"]',
+    'img[src*="namdee.online"]',
   ]) {
     assert.ok(stripped.includes(required), `missing selector ${required}`);
   }
@@ -625,6 +631,8 @@ test('extension stylesheet rules and balanced braces', () => {
     .filter(Boolean);
   assert.ok(!selectorTokens.includes('.main-banner'), 'must not hide bare .main-banner');
   assert.ok(!selectorTokens.includes('.banner'), 'must not hide bare .banner');
+  assert.ok(!selectorTokens.includes('div[id^="skip-"]'), 'must not hide div[id^="skip-"] skip button');
+  assert.ok(!selectorTokens.includes('.skip-btn'), 'must not hide .skip-btn skip button');
   assert.ok(!selectorTokens.includes('.mgp_pause'), 'must not hide .mgp_pause');
   assert.ok(!selectorTokens.includes('.mgp_skip'), 'must not hide .mgp_skip');
   assert.ok(!selectorTokens.includes('.mgp_adWrapper'), 'must not hide .mgp_adWrapper');
@@ -1341,6 +1349,396 @@ for (const target of TARGETS) {
     assert.equal(cleanLink.hasAttribute('data-universal-ad-hidden'), false, 'clean link must not get hidden attribute');
     assert.equal(adLink.hasAttribute('data-universal-ad-href'), false, 'ad link must use WeakMap instead of dataset');
   });
+
+  test(`[${target.name}] JWPlayer complete callback capture advances ad queues and filters playlists`, () => {
+    const env = loadScriptInSandbox(target.filePath, [], 'https://stream.example/watch/ep-1');
+    let completeCb = null;
+    let finalSetupCfg = null;
+    let adIdx = 0;
+    const ads = [
+      { file: 'https://cdn.example/ad1.mp4', label: 'AD' },
+      { file: 'https://cdn.example/ad2.mp4', label: 'AD' },
+      { file: 'https://cdn.example/ad3.mp4', label: 'AD' },
+      { file: 'https://cdn.example/ad4.mp4', label: 'AD' },
+    ];
+    let queueFinished = false;
+    const instance = {
+      on(ev, fn) {
+        if (ev === 'complete') completeCb = fn;
+      },
+      // Simulate JWPlayer ignoring trigger('complete') or failing to load core controls
+      trigger() {},
+      setup(cfg) {
+        finalSetupCfg = cfg;
+      },
+    };
+    env.window.jwplayer = () => instance;
+    const p = env.window.jwplayer('player-box');
+    const advanceQueue = () => {
+      if (adIdx < ads.length) {
+        p.setup({ sources: [ads[adIdx++]] });
+      } else {
+        queueFinished = true;
+        p.setup({
+          playlist: [
+            { file: 'https://cdn.example/pre.mp4', label: 'AD' },
+            { file: 'https://media.example/main.m3u8', label: 'HD' },
+          ],
+        });
+      }
+    };
+    p.on('complete', advanceQueue);
+    assert.equal(typeof completeCb, 'function');
+
+    advanceQueue();
+    for (let i = 0; i < ads.length + 1; i++) {
+      env.flushTimeouts();
+    }
+
+    assert.equal(queueFinished, true, 'sequential AD queue must advance via captured complete callback');
+    assert.equal(finalSetupCfg.playlist.length, 1, 'ad playlist entry must be filtered out');
+    assert.equal(finalSetupCfg.playlist[0].file, 'https://media.example/main.m3u8');
+  });
+
+  test(`[${target.name}] sponsored image banners, newline href trim, and ad-image CDN cleanup`, () => {
+    const newlineAd = new AnchorElement('a', { href: 'https://cutt.ly/ssgame6661\n' }, ['Ad']);
+    const hostAdUrls = [
+      'https://ricco289.ctmx.pro/?ref=1',
+      'https://www.sbfplay.cool/?pid=1',
+      'https://v3.x-venus.one/?register=1',
+      'https://df-play.com/abc',
+      'https://happylukepromos.com/register',
+      'https://record.income88.com/xyz',
+      'https://www.ssgame350g.net/register/',
+    ];
+    const hostAdAnchors = hostAdUrls.map((href) => new AnchorElement('a', { href }, ['Promo']));
+
+    const sameOriginNamdeeImg = new Element('img');
+    sameOriginNamdeeImg.setAttribute('src', 'https://img2.namdee.online/uploads/banner.webp');
+    const sameOriginNamdeeAnchor = new AnchorElement('a', { href: '/contact-ads/', rel: 'sponsored nofollow', target: '_blank' }, [sameOriginNamdeeImg]);
+
+    const rotatingImg = new Element('img');
+    rotatingImg.setAttribute('src', 'https://img.partner.example/b.webp');
+    const rotatingSponsoredAnchor = new AnchorElement('a', { href: 'https://random-promo-999.example/go', rel: 'sponsored nofollow', target: '_blank' }, [rotatingImg]);
+    const filmIcerik = new Element('div', { class: 'film-icerik' }, [
+      rotatingSponsoredAnchor,
+      new AnchorElement('a', { href: 'https://partner.example/article', rel: 'sponsored nofollow', target: '_blank' }, ['Sponsored article']),
+    ]);
+
+    const gridImg = new Element('img');
+    gridImg.setAttribute('src', 'https://stream.example/Admin/imgAnadvertisement/ad.gif');
+    const gridAnchor = new AnchorElement('a', { href: '/promo/' }, [gridImg]);
+    const adGridCell = new Element('div', { class: 'Anadvertisement0' }, [gridAnchor]);
+
+    const mainIframe = new Element('iframe');
+    mainIframe.setAttribute('src', 'https://player.example/embed/123');
+    const iframeWrap = new Element('div', { class: 'film-iframe-alt' }, [mainIframe]);
+
+    const env = loadScriptInSandbox(
+      target.filePath,
+      [newlineAd, ...hostAdAnchors, sameOriginNamdeeAnchor, filmIcerik, adGridCell, iframeWrap],
+      'https://stream.example/movie/1'
+    );
+    env.runTick();
+
+    assert.equal(newlineAd.style.display, 'none', 'trailing newline cutt.ly href must be hidden');
+    hostAdAnchors.forEach((a, i) => {
+      assert.equal(a.style.display, 'none', `host ad link must be hidden: ${hostAdUrls[i]}`);
+    });
+    assert.equal(sameOriginNamdeeAnchor.style.display, 'none', 'same-origin anchor with namdee.online img must be hidden');
+    assert.equal(rotatingSponsoredAnchor.style.display, 'none', 'image-only rel=sponsored banner in .film-icerik must be hidden');
+    assert.equal(filmIcerik.children[1].style.display, '', 'prose rel=sponsored text link must stay visible');
+    assert.equal(adGridCell.style.display, 'none', '.Anadvertisement0 banner cell should collapse');
+    assert.equal(iframeWrap.style.display, '', 'player iframe wrapper must stay visible');
+    assert.equal(mainIframe.removed, false, 'legitimate player iframe must not be removed');
+  });
+
+  test(`[${target.name}] active skip-control heuristic fast-forwards short pre-roll only`, () => {
+    const shortPreRoll = new Element('video', { src: 'https://same-origin.example/pre.mp4', duration: 18, currentTime: 0 });
+    const fullMovie = new Element('video', { src: 'https://same-origin.example/movie.mp4', duration: 5400, currentTime: 10 });
+    const skipBtn = new Element('div', { id: 'skipAdBtn' }, ['กดข้ามได้ใน 2 วินาที']);
+
+    const envWithSkip = loadScriptInSandbox(
+      target.filePath,
+      [shortPreRoll, fullMovie, skipBtn],
+      'https://same-origin.example/embed/1'
+    );
+    envWithSkip.runTick();
+
+    assert.equal(shortPreRoll.muted, true, 'short clip with active ad skip control must mute');
+    assert.equal(shortPreRoll.playbackRate, 16, 'short clip with active ad skip control must fast-forward');
+    assert.equal(shortPreRoll.currentTime, 18, 'short clip with active ad skip control must seek to end');
+    assert.equal(fullMovie.muted, false, 'movie >= 90s must never be treated as ad');
+    assert.equal(fullMovie.playbackRate, 1, 'movie >= 90s must keep normal playback rate');
+
+    const normalShortClip = new Element('video', { src: 'https://same-origin.example/clip.mp4', duration: 18, currentTime: 2 });
+    const envNoSkip = loadScriptInSandbox(
+      target.filePath,
+      [normalShortClip],
+      'https://same-origin.example/embed/2'
+    );
+    envNoSkip.runTick();
+
+    assert.equal(normalShortClip.muted, false, 'short clip with no ad skip control must stay untouched');
+    assert.equal(normalShortClip.playbackRate, 1, 'short clip with no ad skip control must keep 1x speed');
+  });
+
+  test(`[${target.name}] icon-prefixed Thai skip buttons, wrapper frames, and paused ad ended dispatch`, () => {
+    // 1. Icon button with skip_next text, <a href="#">, plain nested div, and paused ad <video>
+    const iconSkipBtn = new Element('button', { class: 'amber-btn', 'aria-disabled': 'true' }, [
+      'ข้ามโฆษณา ',
+      new Element('span', { class: 'material-icons' }, ['skip_next']),
+    ]);
+    const hashSkipLink = new AnchorElement('a', { href: '#' }, ['ข้ามโฆษณา']);
+    const innerSpan = new Element('span', {}, ['ข้ามโฆษณา']);
+    const innerBox = new Element('div', { class: 'amber-box' }, [innerSpan]);
+    const outerAdWrapper = new Element('div', { class: 'ad-overlay-wrap' }, [innerBox]);
+
+    const pausedAdVideo = new Element('video', {
+      src: 'https://same-origin.example/ad.mp4',
+      duration: 15,
+      currentTime: 0,
+      paused: true,
+    });
+    let playCalls = 0;
+    const dispatched = [];
+    pausedAdVideo.play = () => {
+      playCalls += 1;
+      return Promise.resolve();
+    };
+    pausedAdVideo.dispatchEvent = (ev) => {
+      dispatched.push(ev.type);
+    };
+
+    const env = loadScriptInSandbox(
+      target.filePath,
+      [iconSkipBtn, hashSkipLink, outerAdWrapper, pausedAdVideo],
+      'https://same-origin.example/embed/3'
+    );
+    env.runTick();
+    env.runTick();
+
+    assert.ok(iconSkipBtn.clickCount >= 1, 'button with skip_next icon text must be clicked');
+    assert.equal(iconSkipBtn.hasAttribute('aria-disabled'), false, 'aria-disabled must be cleared');
+    assert.ok(hashSkipLink.clickCount >= 1, '<a href="#"> with explicit ข้ามโฆษณา text must be clicked');
+    assert.ok(innerSpan.clickCount >= 1, 'innermost explicit ข้ามโฆษณา span inside ad wrapper must be clicked');
+    assert.equal(outerAdWrapper.clickCount, 0, 'outer ad wrapper must not be clicked instead of inner control');
+
+    assert.equal(pausedAdVideo.muted, true);
+    assert.equal(pausedAdVideo.playbackRate, 16);
+    assert.equal(pausedAdVideo.currentTime, 15);
+    assert.ok(playCalls >= 1, 'paused ad video should call play()');
+    assert.equal(dispatched.filter((t) => t === 'timeupdate').length, 1, 'timeupdate should be dispatched once (throttled)');
+    assert.equal(dispatched.filter((t) => t === 'ended').length, 1, 'ended should be dispatched once (throttled)');
+
+    // 2. Wrapper frame containing only an <iframe> (no <video>) still clicks explicit ข้ามโฆษณา button
+    const frameOnlySkip = new Element('button', { class: 'amber-btn' }, ['ข้ามโฆษณา']);
+    const innerIframe = new Element('iframe');
+    innerIframe.setAttribute('src', 'https://inner.example/player');
+    const envFrameOnly = loadScriptInSandbox(
+      target.filePath,
+      [innerIframe, frameOnlySkip],
+      'https://wrapper.example/watch/1'
+    );
+    envFrameOnly.runTick();
+    assert.equal(frameOnlySkip.clickCount, 1, 'explicit ข้ามโฆษณา button must be clicked even without <video>');
+  });
+
+  test(`[${target.name}] anchored skip-text matching protects VIP UI and navigating links on iframe pages`, () => {
+    const iframe = new Element('iframe');
+    iframe.setAttribute('src', 'https://inner.example/player');
+
+    const vipBtn = new Element('button', { class: 'btn' }, ['สมัคร VIP ปิดโฆษณา']);
+    const permBtn = new Element('button', {}, ['ปิดโฆษณาถาวร']);
+    const reportBtn = new Element('button', {}, ['แจ้งปัญหาข้ามโฆษณาไม่ได้']);
+    const vipAnchor = new AnchorElement('a', { href: '/vip', class: 'btn' }, ['ปิดโฆษณา']);
+    const nestedVipSpan = new Element('span', { class: 'btn' }, ['ปิดโฆษณา']);
+    const nestedVipBtn = new Element('button', {}, ['สมัคร VIP ', nestedVipSpan]);
+
+    const skipEmojiBtn = new Element('button', { class: 'amber-btn' }, ['ข้ามโฆษณา ⏭']);
+    const skipIconBtn = new Element('button', { class: 'amber-btn' }, [
+      'ข้ามโฆษณา ',
+      new Element('span', { class: 'material-icons' }, ['skip_next']),
+    ]);
+    const hashSkipAnchor = new AnchorElement('a', { href: '#', class: 'btn' }, ['ข้ามโฆษณา']);
+
+    const env = loadScriptInSandbox(
+      target.filePath,
+      [iframe, vipBtn, permBtn, reportBtn, vipAnchor, nestedVipBtn, skipEmojiBtn, skipIconBtn, hashSkipAnchor],
+      'https://wrapper.example/watch/2'
+    );
+    env.runTick();
+
+    assert.equal(vipBtn.clickCount, 0, 'VIP button mentioning ปิดโฆษณา must not be clicked');
+    assert.equal(permBtn.clickCount, 0, 'permanent ad-free button must not be clicked');
+    assert.equal(reportBtn.clickCount, 0, 'issue report button mentioning ข้ามโฆษณา must not be clicked');
+    assert.equal(vipAnchor.clickCount, 0, 'navigating <a> link must not be clicked even with ปิดโฆษณา text');
+    assert.equal(nestedVipBtn.clickCount, 0, 'parent VIP button must not be clicked from inner span');
+    assert.equal(nestedVipSpan.clickCount, 0, 'inner span inside VIP button must not be clicked');
+
+    assert.equal(skipEmojiBtn.clickCount, 1, 'emoji-decorated ข้ามโฆษณา button must be clicked');
+    assert.equal(skipIconBtn.clickCount, 1, 'icon-ligature ข้ามโฆษณา button must be clicked');
+    assert.equal(hashSkipAnchor.clickCount, 1, '<a href="#"> ข้ามโฆษณา link must still be clicked');
+  });
+
+  test(`[${target.name}] active ad video defers synthetic ended until stuck at end`, () => {
+    const activeAdVideo = new Element('video', {
+      src: 'https://cdn.example/preroll.mp4',
+      duration: 15,
+      currentTime: 2,
+      paused: false,
+    });
+    let playCalls = 0;
+    const dispatched = [];
+    activeAdVideo.play = () => {
+      playCalls += 1;
+      return Promise.resolve();
+    };
+    activeAdVideo.dispatchEvent = (ev) => {
+      dispatched.push(ev.type);
+    };
+
+    const env = loadScriptInSandbox(
+      target.filePath,
+      [activeAdVideo],
+      'https://stream.example/embed/active'
+    );
+    env.runTick();
+
+    assert.equal(activeAdVideo.muted, true);
+    assert.equal(activeAdVideo.playbackRate, 16);
+    assert.equal(activeAdVideo.currentTime, 15);
+    assert.equal(playCalls, 0, 'actively playing ad video should not call play()');
+    assert.equal(dispatched.filter((t) => t === 'ended').length, 0, 'tick 1 on active ad video must rely on native ended');
+
+    env.runTick();
+    assert.equal(dispatched.filter((t) => t === 'timeupdate').length, 1, 'stuck ad at end should dispatch timeupdate fallback');
+    assert.equal(dispatched.filter((t) => t === 'ended').length, 1, 'stuck ad at end should dispatch ended fallback');
+  });
+
+  test(`[${target.name}] JWPlayer off('complete') detaches callbacks and rollover config is preserved`, () => {
+    const env = loadScriptInSandbox(target.filePath, [], 'https://stream.example/watch/off-test');
+    let staleCalls = 0;
+    let activeCalls = 0;
+    const staleCb = () => { staleCalls += 1; };
+    const activeCb = () => { activeCalls += 1; };
+    const instance = {
+      on() {},
+      off() {},
+      setup() {},
+    };
+    env.window.jwplayer = () => instance;
+    const p = env.window.jwplayer('player-box');
+    p.on('complete', staleCb);
+    p.on('complete', activeCb);
+    p.off('complete', staleCb);
+
+    p.setup({ sources: [{ file: 'https://cdn.example/ad1.mp4', label: 'AD' }] });
+    env.flushTimeouts();
+    assert.equal(staleCalls, 0, 'detached complete callback must not run');
+    assert.equal(activeCalls, 1, 'remaining complete callback must run');
+
+    p.off('complete');
+    p.setup({ sources: [{ file: 'https://cdn.example/ad2.mp4', label: 'AD' }] });
+    env.flushTimeouts();
+    assert.equal(activeCalls, 1, 'off("complete") must clear all captured complete callbacks');
+
+    let receivedKtConfig = null;
+    env.window.kt_player = (_id, cfg) => { receivedKtConfig = cfg; };
+    env.window.kt_player('kt_box', {
+      adRoll: 'https://ads.example/roll.xml',
+      ad_roll: 'https://ads.example/roll2.xml',
+      rollover: { url: 'https://media.example/thumbs.vtt' },
+    });
+    assert.equal(receivedKtConfig.adRoll, '');
+    assert.equal(receivedKtConfig.ad_roll, '');
+    assert.deepEqual(
+      JSON.parse(JSON.stringify(receivedKtConfig.rollover)),
+      { url: 'https://media.example/thumbs.vtt' },
+      'rollover thumbnail metadata must be preserved'
+    );
+
+    let receivedFluidConfig = null;
+    env.window.fluidPlayer = (_id, cfg) => { receivedFluidConfig = cfg; };
+    env.window.fluidPlayer('fp_box', {
+      adRoll: 'https://ads.example/fp.xml',
+      rollover: { url: 'https://media.example/fp-thumbs.vtt' },
+    });
+    assert.equal(receivedFluidConfig.adRoll, '');
+    assert.deepEqual(
+      JSON.parse(JSON.stringify(receivedFluidConfig.rollover)),
+      { url: 'https://media.example/fp-thumbs.vtt' },
+      'fluidPlayer rollover metadata must be preserved'
+    );
+  });
+
+  test(`[${target.name}] pre-video VAST overlay gate bypass and embedded subframe skip controls`, () => {
+    // 1. Hidden #vast-ad-overlay before Play is clicked must not trigger bypass
+    const hiddenSkipBox = new Element(
+      'div',
+      { id: 'vast-skip-box', class: 'vast-skip-box ready', onclick: 'handleSkipClick(event)' },
+      [new Element('span', { class: 'vast-skip-active' }, ['ข้ามโฆษณา'])]
+    );
+    const hiddenOverlay = new Element('div', { id: 'vast-ad-overlay', class: 'vast-ad-overlay' }, [hiddenSkipBox]);
+    hiddenOverlay.style.display = 'none';
+    const envHidden = loadScriptInSandbox(target.filePath, [hiddenOverlay], 'https://player.example/embed/1');
+    let hiddenCalls = 0;
+    envHidden.window.closeVastAndPlay = () => {
+      hiddenCalls += 1;
+      hiddenOverlay.classList.add('vast-fade-out');
+    };
+    envHidden.runTick();
+    assert.equal(hiddenCalls, 0, 'hidden #vast-ad-overlay must not invoke closeVastAndPlay');
+    assert.equal(hiddenSkipBox.clickCount, 0, 'hidden #vast-ad-overlay skip box must not be clicked');
+
+    // 2. Visible #vast-ad-overlay with closeVastAndPlay skips immediately (0 <video>, 0 <iframe>)
+    const visibleSkipBox = new Element(
+      'div',
+      { id: 'vast-skip-box', class: 'vast-skip-box ready', onclick: 'handleSkipClick(event)' },
+      [new Element('span', { class: 'vast-skip-active' }, ['ข้ามโฆษณา'])]
+    );
+    const visibleOverlay = new Element('div', { id: 'vast-ad-overlay', class: 'vast-ad-overlay' }, [visibleSkipBox]);
+    visibleOverlay.style.display = 'flex';
+    const envClose = loadScriptInSandbox(target.filePath, [visibleOverlay], 'https://player.example/embed/2');
+    let closeCalls = 0;
+    envClose.window.closeVastAndPlay = () => {
+      closeCalls += 1;
+      visibleOverlay.classList.add('vast-fade-out');
+    };
+    envClose.runTick();
+    envClose.runTick();
+    assert.equal(closeCalls, 1, 'visible #vast-ad-overlay should call closeVastAndPlay once and stop after fade-out');
+
+    // 3. Fallback without closeVastAndPlay zeroes vastCountdown and clicks #vast-skip-box
+    const fallbackSkipBox = new Element(
+      'div',
+      { id: 'vast-skip-box', class: 'vast-skip-box ready', onclick: 'handleSkipClick(event)' },
+      [new Element('span', { class: 'vast-skip-active' }, ['ข้ามโฆษณา'])]
+    );
+    const fallbackOverlay = new Element('div', { id: 'vast-ad-overlay', class: 'vast-ad-overlay' }, [fallbackSkipBox]);
+    fallbackOverlay.style.display = 'flex';
+    const envFallback = loadScriptInSandbox(target.filePath, [fallbackOverlay], 'https://player.example/embed/3');
+    envFallback.window.vastCountdown = 3;
+    envFallback.runTick();
+    assert.equal(envFallback.window.vastCountdown, 0, 'vastCountdown must be zeroed in fallback mode');
+    assert.equal(fallbackSkipBox.clickCount, 1, '#vast-skip-box must be clicked directly in fallback mode');
+
+    // 4. Generic embedded subframe (self !== top) clicks [onclick] skip wrapper even with no <video> or <iframe>
+    const subSpan = new Element('span', {}, ['ข้ามโฆษณา']);
+    const subSkip = new Element('div', { class: 'custom-skip', onclick: 'doSkip()' }, [subSpan]);
+    const envSubframe = loadScriptInSandbox(target.filePath, [subSkip], 'https://player.example/embed/4');
+    envSubframe.window.top = {};
+    envSubframe.runTick();
+    assert.equal(subSkip.clickCount, 1, 'subframe must click [onclick] skip wrapper even without <video>');
+    assert.equal(subSpan.clickCount, 0, 'subframe must click the [onclick] wrapper instead of inner span');
+
+    // Same DOM on a top-level document (self === top) must remain untouched
+    const topSpan = new Element('span', {}, ['ข้ามโฆษณา']);
+    const topSkip = new Element('div', { class: 'custom-skip', onclick: 'doSkip()' }, [topSpan]);
+    const envTop = loadScriptInSandbox(target.filePath, [topSkip], 'https://normal.example/article/1');
+    envTop.runTick();
+    assert.equal(topSkip.clickCount, 0, 'top-level page without <video> or <iframe> must not click custom skip');
+  });
 }
 
 test('packaging script writes valid zip header and accurate SHA-256 sums', () => {
@@ -1395,13 +1793,28 @@ test('interactive install wizard site assets and semantic structure', () => {
   assert.ok(!html.includes('—'), 'site/index.html must not contain em dash');
   assert.ok(!js.includes('—'), 'site/app.js must not contain em dash');
   assert.ok(!/user-scalable\s*=\s*no|maximum-scale\s*=\s*1/i.test(html), 'viewport must allow zooming');
+  assert.ok(!html.includes('SHA256SUMS.txt'), 'site/index.html must not mention SHA256SUMS.txt');
+  assert.ok(!js.includes('SHA256SUMS.txt'), 'site/app.js must not mention SHA256SUMS.txt');
+  assert.ok(html.includes(`v${manifest.version}`), 'site/index.html should display current version');
+  for (const plat of ['chrome', 'edge', 'firefox', 'android']) {
+    assert.ok(html.includes(`data-platform="${plat}"`), `missing platform button ${plat}`);
+  }
+  for (const storeUrl of [
+    'addons.mozilla.org/en-US/firefox/addon/tampermonkey/',
+    'com.jqssun.titanium',
+    'com.microsoft.emmx.canary',
+    'org.mozilla.firefox',
+    'net.quetta.browser',
+  ]) {
+    assert.ok(js.includes(storeUrl), `site/app.js missing store link ${storeUrl}`);
+  }
 });
 
 test('release notes parser, classifier, and RELEASE_NOTES.md entries', () => {
   const manifest = JSON.parse(fs.readFileSync(extensionManifestPath, 'utf8'));
   const releaseNotes = fs.readFileSync(path.join(rootDir, 'RELEASE_NOTES.md'), 'utf8');
 
-  for (const tag of ['v1.7.0', 'v1.7.1', 'v1.7.2', `v${manifest.version}`]) {
+  for (const tag of ['v1.7.0', 'v1.7.1', 'v1.7.2', 'v1.8.0', `v${manifest.version}`]) {
     const items = extractHighlights(releaseNotes, tag);
     assert.ok(items.length > 0, `expected RELEASE_NOTES.md highlights for ${tag}`);
   }
