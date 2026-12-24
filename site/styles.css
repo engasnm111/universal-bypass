@@ -386,7 +386,7 @@ img {
 .orbit-right-1 { top: 13%; right: max(18px, calc(50% - 690px)); }
 .orbit-right-2 { top: 34%; right: max(46px, calc(50% - 640px)); }
 .orbit-right-3 { top: 55%; right: max(18px, calc(50% - 680px)); }
-.orbit-right-4 { top: 75%; right: max(64px, calc(50% - 610px)); }
+.orbit-right-4 { top: 74%; right: max(64px, calc(50% - 610px)); }
 
 /* Live micro-animations inside orbit cards */
 .mini-progress-main {
@@ -465,9 +465,15 @@ img {
 }
 
 .browser-chip {
-  padding: 2px 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  padding: 3px 6px;
   border-radius: 6px;
   border: 1px solid transparent;
+  text-align: center;
+  white-space: nowrap;
   transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease;
 }
 
@@ -531,6 +537,13 @@ img {
   font-size: 0.72rem;
   font-weight: 600;
   color: var(--ink-strong);
+}
+
+#browser-cycle.mini-meta-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  padding: 6px;
 }
 
 .mini-chip {
