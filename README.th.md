@@ -20,11 +20,11 @@
 
 ### วิธีที่ 1: ติดตั้ง 2 คลิกผ่าน Tampermonkey (เร็วสุด อัปเดตอัตโนมัติตาม GitHub Release ล่าสุด)
 
-1. ติดตั้ง Tampermonkey บน [Chrome / Brave / Opera](https://chromewebstore.google.com/detail/tampermonkey/dhdgffkkebhmkfjojejmpbldmpobfkfo) หรือ [Microsoft Edge](https://microsoftedge.microsoft.com/addons/detail/tampermonkey/iikmkjmpaadaobahmlepeloendndfphd)
+1. ติดตั้ง Tampermonkey บน [Chrome / Brave / Opera](https://chromewebstore.google.com/detail/tampermonkey/dhdgffkkebhmkfjojejmpbldmpobfkfo), [Microsoft Edge](https://microsoftedge.microsoft.com/addons/detail/tampermonkey/iikmkjmpaadaobahmlepeloendndfphd) หรือ [Firefox](https://addons.mozilla.org/en-US/firefox/addon/tampermonkey/)
 2. กดลิงก์ [ติดตั้ง video-ad-skipper.user.js](https://github.com/engasnm111/universal-bypass/releases/latest/download/video-ad-skipper.user.js)
 3. กดปุ่ม **Install** ในแท็บ Tampermonkey เสร็จแล้ว
 
-> สำหรับ Tampermonkey 5.3+ หากสคริปต์ไม่ทำงาน ให้เปิด **Developer mode** (`chrome://extensions` หรือ `edge://extensions`) และเปิด **Allow User Scripts** ในหน้ารายละเอียดของส่วนขยาย Tampermonkey
+> สำหรับ Tampermonkey 5.3+ (Chrome/Edge/Brave/Opera) หากสคริปต์ไม่ทำงาน ให้เปิด **Developer mode** (`chrome://extensions` หรือ `edge://extensions`) และเปิด **Allow User Scripts** ในหน้ารายละเอียดของส่วนขยาย Tampermonkey ส่วน Firefox ไม่ต้องเปิดโหมดนี้เพิ่ม
 
 <details>
 <summary>ติดตั้งแบบคัดลอกโค้ดวางเอง</summary>
@@ -42,11 +42,11 @@
 3. เปิด `chrome://extensions` (Chrome/Brave) หรือ `edge://extensions` (Edge) แล้วเปิดสวิตช์ **Developer mode**
 4. กด **Load unpacked** แล้วเลือกโฟลเดอร์ที่แตกออกมาซึ่งมีไฟล์ `manifest.json` อยู่ด้านใน (ไม่ใช่เลือกไฟล์ `.zip`) เสร็จแล้ว
 
-### วิธีที่ 3: Android (เบราว์เซอร์ Chromium 111+ ที่รองรับส่วนขยาย)
+### วิธีที่ 3: Android (เบราว์เซอร์ที่รองรับส่วนขยาย)
 
-1. ใช้เบราว์เซอร์มือถือที่รองรับส่วนขยายหรือ Tampermonkey (Chrome และ Edge รุ่นปกติบน Android ไม่รองรับ)
-2. แตกไฟล์ `.zip` จาก Release แล้วกด **Load unpacked** ใน `chrome://extensions` โดยเปิด **Developer mode** หรือเปิด **Allow User Scripts** ใน Tampermonkey 5.3+ แล้วกดลิงก์ติดตั้ง userscript ด้านบน
-3. userscript แทน `match_about_blank` สำหรับ `about:blank` iframe ไม่ได้ และบางเบราว์เซอร์บนมือถืออาจล้าง unpacked extension เมื่อปิดแอป
+1. Chrome และ Edge รุ่นปกติบน Android ลงส่วนขยายไม่ได้ แนะนำติดตั้งแอปใดแอปหนึ่งจาก Google Play: [Titanium Browser](https://play.google.com/store/apps/details?id=com.jqssun.titanium), [Microsoft Edge Canary](https://play.google.com/store/apps/details?id=com.microsoft.emmx.canary), [Firefox](https://play.google.com/store/apps/details?id=org.mozilla.firefox) หรือ [Quetta Browser](https://play.google.com/store/apps/details?id=net.quetta.browser)
+2. ติดตั้ง Tampermonkey ในแอปนั้นแล้วกดลิงก์ติดตั้งสคริปต์ด้านบน (ใช้ได้ครบทั้ง 4 แอป รวมถึง Firefox บนมือถือ) หรือแตกไฟล์ `.zip` จาก Release แล้วกด **Load unpacked** ใน `chrome://extensions` (`edge://extensions` สำหรับ Edge Canary) โดยเปิด **Developer mode**
+3. บางเบราว์เซอร์บนมือถืออาจล้างส่วนขยายที่โหลดเองเมื่อปิดแอป หากเน้นใช้งานถาวรแนะนำวิธีที่ 1 (Tampermonkey)
 
 **วิธีใช้งาน:** ไม่ต้องตั้งค่าอะไรเพิ่ม แค่เปิดหรือรีเฟรชหน้าเว็บดูวิดีโอ ระบบทำงานอัตโนมัติทันที
 

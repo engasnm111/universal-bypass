@@ -4,6 +4,13 @@ Curated, version-specific release highlights are maintained in this file. Every 
 
 Keep entries factual and omit specific third-party streaming website domains or URLs.
 
+### What's new in v1.8.1
+
+- **Sequential JWPlayer ad-wrapper and playlist filtering.** Capture `on('complete')` and `once('complete')` callbacks before player setup so ad queues advance even when `trigger('complete')` is dropped or core modules fail to load, filter ad entries from `config.playlist` when main media remains, and keep custom `.skip-btn`/`div[id^="skip-"]` controls visible for auto-clicking.
+- **Sponsored image-banner cleanup and expanded host blocking.** Trim trailing whitespace/newlines before hostname matching, expand regional gambling/redirect host tokens, detect ad-image CDNs and scoped image-only `rel="sponsored"` banners inside streaming layout containers without hiding text links or iframes, and collapse `.Anadvertisement*` banner grid cells safely.
+- **Active skip-control short-video heuristic.** Fast-forward `< 90s` same-origin pre-roll clips when a visible ad-skip control is present while leaving full-length videos (`>= 90s`) and normal short clips untouched.
+- **Install Wizard updates for Firefox and Android.** Add Firefox platform selection, auto-detection, and Tampermonkey Add-ons link; add Google Play links for extension-capable Android browsers (Titanium Browser, Microsoft Edge Canary, Firefox, Quetta); and simplify end-user copy by removing technical checksum references.
+
 ### What's new in v1.8.0
 
 - **Broader HTML5 player and popunder SDK hooks.** Wrap `window.fluidPlayer`, `window.kt_player`, `window.MGP.createPlayer`, `window.videojs`, and `window.Plyr`, sanitize `window.flashvars` and `window.flashvars_*` objects while preserving main media stream definitions, lock `window.prPuShown` and `window.puShown` to `true`, and stub `window.BetterJsPop`.

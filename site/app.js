@@ -7,7 +7,12 @@
   const RELEASE_JSON_URL = './release.json';
   const TAMPERMONKEY_CHROME_URL = 'https://chromewebstore.google.com/detail/tampermonkey/dhdgffkkebhmkfjojejmpbldmpobfkfo';
   const TAMPERMONKEY_EDGE_URL = 'https://microsoftedge.microsoft.com/addons/detail/tampermonkey/iikmkjmpaadaobahmlepeloendndfphd';
-  const FALLBACK_VERSION = 'v1.8.0';
+  const TAMPERMONKEY_FIREFOX_URL = 'https://addons.mozilla.org/en-US/firefox/addon/tampermonkey/';
+  const PLAY_TITANIUM_URL = 'https://play.google.com/store/apps/details?id=com.jqssun.titanium';
+  const PLAY_EDGE_CANARY_URL = 'https://play.google.com/store/apps/details?id=com.microsoft.emmx.canary';
+  const PLAY_FIREFOX_ANDROID_URL = 'https://play.google.com/store/apps/details?id=org.mozilla.firefox';
+  const PLAY_QUETTA_URL = 'https://play.google.com/store/apps/details?id=net.quetta.browser';
+  const FALLBACK_VERSION = 'v1.8.1';
   const FALLBACK_ZIP_URL = `${REPO_URL}/releases/download/${FALLBACK_VERSION}/universal-bypass-extension-${FALLBACK_VERSION}.zip`;
 
   const I18N = {
@@ -28,12 +33,12 @@
       ctaSecondary: 'ดูโค้ดบน GitHub',
       scrollCue: 'เลื่อนลงเพื่อติดตั้ง',
       card1Title: 'ข้ามโฆษณาก่อนเล่นใน 0 วิ',
-      card2Title: 'ตัดคำขอโฆษณาระดับโปรโตคอล',
-      card3Title: 'ล้างหน้าจอเบลอบังคับปิด',
-      card4Title: 'โค้ดเปิด ตรวจสอบได้ทุกบรรทัด',
+      card2Title: 'ข้ามโฆษณาในตัวเล่นอัตโนมัติ',
+      card3Title: 'ปลดล็อกหน้าจอบังคับปิด AdBlock',
+      card4Title: 'ฟรี โอเพนซอร์ส ตรวจสอบได้',
       card5Title: 'ซ่อนแบนเนอร์เว็บพนันรอบจอ',
-      card6Title: 'กันแท็บเด้งตาม hostname',
-      card7Title: 'ทำงานทะลุ iframe ซ้อนทุกชั้น',
+      card6Title: 'กันป๊อปอัปและแท็บโฆษณาเด้ง',
+      card7Title: 'รองรับตัวเล่นวิดีโอแทบทุกเว็บ',
       card8Title: 'รองรับทั้งคอมและมือถือ',
       wizardHeading: 'ตัวช่วยติดตั้งแบบกดตามทีละขั้น',
       wizardSub: 'เลือกอุปกรณ์และวิธีที่ต้องการ แล้วทำตามขั้นตอนทีละคลิกจนเสร็จ',
@@ -42,14 +47,15 @@
       releaseFallback: (tag) => `กำลังแสดงลิงก์ Release ล่าสุด (ค่าเริ่มต้น ${tag})`,
       platformLabel: '1. เลือกอุปกรณ์หรือเบราว์เซอร์ของคุณ',
       platformDesktopNote: 'คอมพิวเตอร์ (Windows / macOS / Linux)',
-      platformEdgeNote: 'คอมพิวเตอร์ (Chromium)',
-      platformAndroidNote: 'Titanium Browser / Vivaldi / Quetta',
+      platformEdgeNote: 'คอมพิวเตอร์ (Windows / macOS)',
+      platformFirefoxNote: 'คอมพิวเตอร์และมือถือ (แนะนำวิธีที่ 1)',
+      platformAndroidNote: 'Titanium / Edge Canary / Firefox / Quetta',
       detectPrefix: 'ตรวจพบเบราว์เซอร์ของคุณ:',
       methodLabel: '2. เลือกวิธีติดตั้ง',
       tabUserscriptTitle: 'วิธีที่ 1: Tampermonkey',
       tabUserscriptDesc: '2 คลิก เร็วสุด อัปเดตอัตโนมัติตาม Release ใหม่',
       tabExtensionTitle: 'วิธีที่ 2: Extension ZIP',
-      tabExtensionDesc: 'ไม่ต้องลง Tampermonkey รองรับ iframe ครบที่สุด',
+      tabExtensionDesc: 'ไม่ต้องลง Tampermonkey รองรับตัวเล่นซ้อนหลายชั้นครบที่สุด',
       progressText: (cur, total) => `ขั้นที่ ${cur} จาก ${total}`,
       progressDone: 'ติดตั้งครบทุกขั้นแล้ว',
       prevBtn: 'ย้อนกลับ',
@@ -60,29 +66,29 @@
       copiedBtn: 'คัดลอกแล้ว',
       copyFail: 'คัดลอกไม่สำเร็จ กรุณาเลือกข้อความแล้วกด Ctrl+C',
       aboutHeading: 'ต่างจากตัวบล็อกโฆษณาทั่วไปอย่างไร',
-      aboutLead: 'uBlock Origin และ AdBlocker ทั่วไปบล็อกป้ายโฆษณาบนหน้าเว็บได้ดี แต่เว็บดูหนังและอนิเมะจำนวนมากฝังคลิปโฆษณาไว้ในตัวเล่นวิดีโอหรือซ้อนใน iframe ตัวช่วยนี้ทำงานเสริมเพื่อให้ข้ามได้ทันทีตั้งแต่ต้นทาง',
+      aboutLead: 'uBlock Origin และตัวบล็อกทั่วไปซ่อนแบนเนอร์บนหน้าเว็บได้ดี แต่หลายเว็บดูหนังและอนิเมะฝังคลิปโฆษณาไว้ในตัวเล่นวิดีโอโดยตรง ตัวช่วยนี้ทำงานเสริมเพื่อให้กดเล่นแล้วข้ามได้ทันที',
       features: [
-        'ข้ามคิวโฆษณา pre-roll หลายคลิปซ้อน ปิดโมดัลแบนเนอร์คั่นก่อนเล่น และปลดล็อกปุ่มข้ามที่ถูก disable',
-        'ดักคำขอ VAST/VMAP, API โฆษณา และชิ้นส่วนแบนเนอร์ HTML (/ads/player-*.html) โดยคืนคำตอบว่าง 200 OK',
-        'ซ่อนแถบแบนเนอร์เว็บพนันซ้าย-ขวา-บน-ล่าง และบล็อกป๊อปอัป window.open โดยตรวจเฉพาะ hostname',
-        'บายพาสหน้าต่างเบลอบังคับปิด AdBlock แบบ DeBlocker และหยุดสคริปต์ตรวจจับ DevTools',
-        'ไม่คลิกปุ่มบนหน้าที่ไม่มีวิดีโอ และไม่ยุ่งกับปุ่มกรอหรือข้ามช่วงเนื้อหา (Skip forward, Skip Intro)',
+        'ข้ามโฆษณาก่อนเล่นแบบต่อเนื่องอัตโนมัติ ไม่ต้องรอเวลานับถอยหลัง',
+        'ซ่อนแบนเนอร์เว็บพนันและป้ายโฆษณารอบตัวเล่นวิดีโอให้ดูสบายตา',
+        'กันป๊อปอัปและแท็บโฆษณาเด้งเมื่อกดเล่นวิดีโอ โดยไม่กระทบปุ่มปกติหรือลิงก์ดาวน์โหลด',
+        'ปลดล็อกหน้าจอบังคับปิดตัวบล็อกโฆษณาบนหลายเว็บไซต์',
+        'ทำงานเบาไม่กินเครื่อง และไม่กดปุ่มกรอหรือข้ามอินโทรของวิดีโอหลัก',
       ],
       ossHeading: 'โอเพนซอร์สและความเป็นส่วนตัว',
       ossFacts: [
-        'เผยแพร่ภายใต้ MIT License ฟรีและนำไปพัฒนาต่อได้',
-        'ทำงานในเครื่องผู้ใช้ทั้งหมด 100% ไม่มีเซิร์ฟเวอร์เก็บข้อมูลหรือ tracking',
-        'ไม่มี remote code ที่โหลดสคริปต์จากภายนอกมารัน',
-        'มีชุดทดสอบอัตโนมัติ (CI) ตรวจสอบทั้งฝั่ง Extension และ Userscript',
+        'ใช้งานฟรี 100% ภายใต้สัญญาอนุญาต MIT',
+        'ทำงานในเครื่องของคุณทั้งหมด ไม่มีการเก็บประวัติหรือส่งข้อมูลออก',
+        'ไม่โหลดโฆษณาหรือสคริปต์แปลกปลอมเข้ามาเพิ่ม',
+        'อัปเดตเวอร์ชันใหม่อัตโนมัติเมื่อติดตั้งผ่าน Tampermonkey',
       ],
       linkRepo: 'หน้าหลักโปรเจกต์บน GitHub',
-      linkSource: 'อ่านโค้ดหลัก (content.js)',
-      linkReleases: 'หน้า Release และ SHA256SUMS.txt',
-      linkIssues: 'แจ้งเว็บที่มีปัญหา / เปิด Issue',
+      linkSource: 'ดูซอร์สโค้ดทั้งหมด',
+      linkReleases: 'ดาวน์โหลดเวอร์ชันล่าสุด (Releases)',
+      linkIssues: 'แจ้งเว็บที่ยังมีโฆษณา / เปิด Issue',
       readmeHref: `${REPO_URL}/blob/main/README.th.md`,
       doneHeading: 'พร้อมใช้งานแล้ว',
       doneBody: 'เปิดหรือรีเฟรชหน้าเว็บดูหนัง อนิเมะ หรือวิดีโอที่ต้องการได้ทันที ไม่ต้องกดตั้งค่าหรือกดไอคอนส่วนขยายใดๆ เพิ่ม',
-      doneNote: 'หากพบเว็บที่โฆษณายังไม่ถูกข้าม สามารถแจ้ง URL รูปแบบตัวเล่นได้ที่ GitHub Issues',
+      doneNote: 'หากพบเว็บที่โฆษณายังไม่ถูกข้าม สามารถส่งลิงก์แจ้งปัญหาได้ที่ GitHub Issues',
       doneCta: 'แจ้งปัญหาหรือเสนอปรับปรุง',
     },
     en: {
@@ -102,12 +108,12 @@
       ctaSecondary: 'View on GitHub',
       scrollCue: 'Scroll to install',
       card1Title: 'Skip pre-roll video ads in 0s',
-      card2Title: 'Mock VAST/VMAP at protocol level',
-      card3Title: 'Clear anti-adblock blur walls',
-      card4Title: 'Open source, inspect every line',
+      card2Title: 'Auto-skip in-player video ads',
+      card3Title: 'Bypass adblock warning screens',
+      card4Title: 'Free & open source',
       card5Title: 'Hide gambling banner rails',
-      card6Title: 'Block popups by hostname',
-      card7Title: 'Works inside nested iframes',
+      card6Title: 'Block popups and redirect tabs',
+      card7Title: 'Works on embedded video players',
       card8Title: 'Desktop and Android ready',
       wizardHeading: 'Click-by-click install wizard',
       wizardSub: 'Pick your browser and install method, then follow each step until done.',
@@ -116,14 +122,15 @@
       releaseFallback: (tag) => `Using latest release links (fallback ${tag})`,
       platformLabel: '1. Choose your device or browser',
       platformDesktopNote: 'Desktop (Windows / macOS / Linux)',
-      platformEdgeNote: 'Desktop (Chromium)',
-      platformAndroidNote: 'Titanium Browser / Vivaldi / Quetta',
+      platformEdgeNote: 'Desktop (Windows / macOS)',
+      platformFirefoxNote: 'Desktop & Mobile (Method 1 recommended)',
+      platformAndroidNote: 'Titanium / Edge Canary / Firefox / Quetta',
       detectPrefix: 'Detected browser:',
       methodLabel: '2. Choose install method',
       tabUserscriptTitle: 'Method 1: Tampermonkey',
       tabUserscriptDesc: '2 clicks, fastest setup, auto-updates on new releases',
       tabExtensionTitle: 'Method 2: Extension ZIP',
-      tabExtensionDesc: 'No Tampermonkey required, best nested iframe coverage',
+      tabExtensionDesc: 'No Tampermonkey required, best coverage for nested players',
       progressText: (cur, total) => `Step ${cur} of ${total}`,
       progressDone: 'All steps completed',
       prevBtn: 'Previous',
@@ -134,29 +141,29 @@
       copiedBtn: 'Copied',
       copyFail: 'Copy failed. Select the text and press Ctrl+C.',
       aboutHeading: 'Why pair this with your ad blocker',
-      aboutLead: 'uBlock Origin and standard ad blockers stop page banners well, yet many streaming players bundle pre-roll sponsor clips and click overlays inside nested iframes. This tool runs in the page context to clear those ads immediately.',
+      aboutLead: 'uBlock Origin and standard ad blockers hide page banners well, yet many streaming sites place video ads directly inside the player. This helper skips those ads automatically right when you press play.',
       features: [
-        'Skips multi-clip pre-roll queues, closes pre-video banner modals, and unlocks disabled skip buttons.',
-        'Intercepts VAST/VMAP requests, video ad APIs, and dynamic /ads/player-*.html fragments with empty 200 OK responses.',
-        'Hides gambling banner rails and blocks window.open popups using hostname matching only.',
-        'Bypasses DeBlocker-style anti-adblock blur modals and neutralizes DevTools detector scripts.',
-        'Skips button scanning on pages without video and leaves seek/chapter controls untouched.',
+        'Skips sequential pre-roll video ads automatically without waiting for countdown timers.',
+        'Hides gambling banners and distracting ad strips around the video player.',
+        'Blocks popups and redirect tabs when clicking video players while keeping normal buttons and downloads working.',
+        'Removes anti-adblock warning walls on supported streaming sites.',
+        'Lightweight in the background and leaves seek and skip-intro buttons alone.',
       ],
       ossHeading: 'Open source and privacy',
       ossFacts: [
-        'Released under the MIT License for free use and modification.',
-        'Runs 100% locally in your browser with zero telemetry or tracking.',
-        'No remote code loaded or executed at runtime.',
-        'Automated CI checks verify both extension and userscript parity.',
+        '100% free and open source under the MIT License.',
+        'Runs entirely on your device with no tracking or data collection.',
+        'Does not inject external ads or tracking scripts.',
+        'Auto-updates automatically when installed via Tampermonkey.',
       ],
       linkRepo: 'GitHub repository',
-      linkSource: 'Read main source (content.js)',
-      linkReleases: 'Releases and SHA256SUMS.txt',
-      linkIssues: 'Report an issue on GitHub',
+      linkSource: 'Browse source code',
+      linkReleases: 'Latest releases & downloads',
+      linkIssues: 'Report a site / Open Issue',
       readmeHref: `${REPO_URL}/blob/main/README.md`,
       doneHeading: 'Ready to use',
       doneBody: 'Open or refresh any video streaming page. No toolbar click or configuration is required.',
-      doneNote: 'If a site still shows pre-roll ads, open a GitHub Issue with the player behavior.',
+      doneNote: 'If a site still shows pre-roll ads, open a GitHub Issue with the page link.',
       doneCta: 'Open GitHub Issues',
     },
   };
@@ -165,45 +172,86 @@
     const { lang, platform, method, releaseTag, zipUrl } = state;
     const isTh = lang === 'th';
     const isEdge = platform === 'edge';
+    const isFirefox = platform === 'firefox';
     const isAndroid = platform === 'android';
     const extUrl = isEdge ? 'edge://extensions' : 'chrome://extensions';
-    const tmUrl = isEdge ? TAMPERMONKEY_EDGE_URL : TAMPERMONKEY_CHROME_URL;
+    const tmUrl = isEdge ? TAMPERMONKEY_EDGE_URL : (isFirefox ? TAMPERMONKEY_FIREFOX_URL : TAMPERMONKEY_CHROME_URL);
     const zipName = `universal-bypass-extension-${releaseTag}.zip`;
 
     if (method === 'userscript') {
-      if (isAndroid) {
+      if (isFirefox) {
         return [
           {
-            title: isTh ? 'ใช้เบราว์เซอร์ที่รองรับส่วนขยาย (เช่น Titanium Browser)' : 'Use an extension-capable browser (e.g., Titanium Browser)',
+            title: isTh ? 'ติดตั้ง Tampermonkey สำหรับ Firefox' : 'Install Tampermonkey for Firefox',
             body: isTh
-              ? 'Chrome และ Edge รุ่นปกติบน Android ไม่รองรับ userscript แนะนำ Titanium Browser, Vivaldi หรือ Quetta (ต้องเป็น Chromium 111+)'
-              : 'Stock Chrome and Edge on Android do not support userscripts. Use Titanium Browser, Vivaldi, or Quetta (Chromium 111+).',
-            cta: { label: isTh ? 'ติดตั้ง Tampermonkey จาก Chrome Web Store' : 'Install Tampermonkey from Chrome Web Store', href: TAMPERMONKEY_CHROME_URL },
-            note: {
-              type: 'warning',
-              text: isTh
-                ? 'บน Tampermonkey 5.3+ ให้เปิด Developer mode และเปิด Allow User Scripts ในหน้ารายละเอียดของส่วนขยายด้วย'
-                : 'On Tampermonkey 5.3+, enable Developer mode and Allow User Scripts in the extension details.',
-            },
-            copyText: 'chrome://extensions',
+              ? 'กดปุ่มด้านล่างเพื่อติดตั้งส่วนขยาย Tampermonkey จาก Firefox Add-ons (ถ้ามีอยู่แล้วกดขั้นถัดไปได้เลย)'
+              : 'Install Tampermonkey from Firefox Add-ons. Skip ahead if you already have it.',
+            cta: { label: isTh ? 'ติดตั้ง Tampermonkey (Firefox Add-ons)' : 'Get Tampermonkey (Firefox Add-ons)', href: TAMPERMONKEY_FIREFOX_URL },
           },
           {
-            title: isTh ? 'กดลิงก์ติดตั้งสคริปต์ (1 คลิก)' : 'Open the 1-click userscript link',
+            title: isTh ? 'กดลิงก์ติดตั้งสคริปต์ (2 คลิกจบ)' : 'Open the userscript installer link',
             body: isTh
-              ? 'แตะปุ่มด้านล่างเพื่อให้ Tampermonkey เปิดหน้าติดตั้งอัตโนมัติ (อัปเดตเฉพาะตอนออก GitHub Release ใหม่เท่านั้น)'
-              : 'Tap the button below to open the Tampermonkey installer. Auto-updates follow new GitHub Releases.',
+              ? 'กดปุ่มด้านล่าง แล้วกดปุ่ม Install ในแท็บ Tampermonkey ที่เปิดขึ้นมา ตัวสคริปต์จะอัปเดตอัตโนมัติเมื่อมีเวอร์ชันใหม่'
+              : 'Click below, then click Install in the Tampermonkey tab. Updates arrive automatically on new releases.',
             cta: { label: isTh ? 'ติดตั้ง video-ad-skipper.user.js' : 'Install video-ad-skipper.user.js', href: RELEASE_USERSCRIPT_URL },
           },
           {
-            title: isTh ? 'กดปุ่ม Install เพื่อยืนยัน' : 'Tap Install to confirm',
+            title: isTh ? 'พร้อมใช้งานทันที' : 'Ready to use',
             body: isTh
-              ? 'ในแท็บ Tampermonkey กดปุ่ม Install แล้วรีเฟรชหน้าเว็บดูวิดีโอ ใช้งานได้ทันที'
-              : 'In the Tampermonkey tab, tap Install and refresh your video page. Done.',
+              ? 'รีเฟรชหน้าเว็บดูวิดีโอได้เลย บน Firefox ไม่ต้องเปิดโหมดนักพัฒนาเพิ่ม'
+              : 'Refresh your video page and start watching. No extra developer toggle is needed on Firefox.',
             note: {
-              type: 'info',
+              type: 'success',
               text: isTh
-                ? 'ข้อจำกัดของ userscript บนมือถือ: ไม่รองรับ match_about_blank หากตัวเล่นฝังใน about:blank iframe แนะนำใช้วิธี Extension ZIP แทน'
-                : 'Userscripts cannot match about:blank iframes. Use the Extension ZIP method if a player relies on them.',
+                ? 'ใช้ได้ทั้ง Firefox บนคอมพิวเตอร์และ Firefox for Android (ต้องลง Tampermonkey ในแอปก่อน)'
+                : 'Works on both Firefox desktop and Firefox for Android (install Tampermonkey inside the app first).',
+            },
+          },
+        ];
+      }
+
+      if (isAndroid) {
+        return [
+          {
+            title: isTh ? 'ติดตั้งเบราว์เซอร์ที่รองรับส่วนขยายจาก Google Play' : 'Install an extension-capable browser from Google Play',
+            body: isTh
+              ? 'Chrome และ Edge รุ่นปกติบน Android ลงส่วนขยายไม่ได้ แนะนำเลือกติดตั้งแอปใดแอปหนึ่งด้านล่างจาก Google Play'
+              : 'Stock Chrome and Edge on Android do not support extensions. Install one of these browsers from Google Play.',
+            links: [
+              { label: 'Titanium Browser (Google Play)', href: PLAY_TITANIUM_URL },
+              { label: 'Edge Canary (Google Play)', href: PLAY_EDGE_CANARY_URL, secondary: true },
+              { label: 'Firefox (Google Play)', href: PLAY_FIREFOX_ANDROID_URL, secondary: true },
+              { label: 'Quetta Browser (Google Play)', href: PLAY_QUETTA_URL, secondary: true },
+            ],
+          },
+          {
+            title: isTh ? 'ติดตั้ง Tampermonkey ในเบราว์เซอร์ที่เลือก' : 'Install Tampermonkey inside that browser',
+            body: isTh
+              ? 'เปิดแอปเบราว์เซอร์ที่เพิ่งลง แล้วเลือกกดลิงก์ติดตั้ง Tampermonkey ให้ตรงกับเบราว์เซอร์ของคุณ'
+              : 'Open the browser you just installed, then install Tampermonkey from its matching store.',
+            links: [
+              { label: isTh ? 'Tampermonkey (Titanium / Quetta)' : 'Tampermonkey (Titanium / Quetta)', href: TAMPERMONKEY_CHROME_URL },
+              { label: isTh ? 'Tampermonkey (Edge Canary)' : 'Tampermonkey (Edge Canary)', href: TAMPERMONKEY_EDGE_URL, secondary: true },
+              { label: isTh ? 'Tampermonkey (Firefox)' : 'Tampermonkey (Firefox)', href: TAMPERMONKEY_FIREFOX_URL, secondary: true },
+            ],
+            note: {
+              type: 'warning',
+              text: isTh
+                ? 'บนเบราว์เซอร์ตระกูล Chrome/Edge หากใช้ Tampermonkey 5.3+ ให้เปิด Developer mode และ Allow User Scripts ในหน้าส่วนขยายด้วย'
+                : 'On Chromium-based browsers with Tampermonkey 5.3+, turn on Developer mode and Allow User Scripts in extension details.',
+            },
+          },
+          {
+            title: isTh ? 'กดลิงก์ติดตั้งสคริปต์แล้วกด Install' : 'Open the 1-click link and tap Install',
+            body: isTh
+              ? 'แตะปุ่มด้านล่างเพื่อให้ Tampermonkey เปิดหน้าติดตั้งอัตโนมัติ จากนั้นกด Install แล้วรีเฟรชหน้าเว็บดูวิดีโอ'
+              : 'Tap below to open the Tampermonkey installer, tap Install, and refresh your video page.',
+            cta: { label: isTh ? 'ติดตั้ง video-ad-skipper.user.js' : 'Install video-ad-skipper.user.js', href: RELEASE_USERSCRIPT_URL },
+            note: {
+              type: 'success',
+              text: isTh
+                ? 'สคริปต์จะอัปเดตเวอร์ชันใหม่ให้อัตโนมัติเมื่อมีการออก Release ใหม่'
+                : 'Updates install automatically whenever a new release is published.',
             },
           },
         ];
@@ -225,8 +273,8 @@
         {
           title: isTh ? 'กดลิงก์ติดตั้งสคริปต์ (2 คลิกจบ)' : 'Open the userscript installer link',
           body: isTh
-            ? 'กดปุ่มด้านล่างแล้วกดปุ่ม Install ในแท็บ Tampermonkey ที่เด้งขึ้นมา ตัวสคริปต์จะอัปเดตอัตโนมัติเมื่อมีการออก GitHub Release ใหม่'
-            : 'Click below, then click Install in the Tampermonkey tab. Updates arrive automatically on new GitHub Releases.',
+            ? 'กดปุ่มด้านล่างแล้วกดปุ่ม Install ในแท็บ Tampermonkey ที่เด้งขึ้นมา ตัวสคริปต์จะอัปเดตอัตโนมัติเมื่อมีเวอร์ชันใหม่'
+            : 'Click below, then click Install in the Tampermonkey tab. Updates arrive automatically on new releases.',
           cta: { label: isTh ? 'ติดตั้ง video-ad-skipper.user.js' : 'Install video-ad-skipper.user.js', href: RELEASE_USERSCRIPT_URL },
         },
         {
@@ -246,20 +294,68 @@
     }
 
     // Extension ZIP method
+    if (isFirefox) {
+      return [
+        {
+          title: isTh ? 'ดาวน์โหลดไฟล์ส่วนขยาย (.zip)' : 'Download the extension ZIP',
+          body: isTh
+            ? `กดดาวน์โหลด ${zipName} จากเวอร์ชันล่าสุด`
+            : `Download ${zipName} from the latest release.`,
+          cta: { label: isTh ? `ดาวน์โหลด ${zipName}` : `Download ${zipName}`, href: zipUrl },
+          note: {
+            type: 'warning',
+            text: isTh
+              ? 'ข้อจำกัดของ Firefox: การโหลดไฟล์ ZIP แบบไม่ผ่านสโตร์จะอยู่ได้ชั่วคราวจนกว่าจะปิดเบราว์เซอร์ แนะนำใช้วิธีที่ 1 (Tampermonkey) เพื่อให้ใช้งานถาวรและอัปเดตอัตโนมัติ'
+              : 'Firefox only keeps unsigned ZIP add-ons temporarily until you close the browser. Method 1 (Tampermonkey) is recommended for permanent use and auto-updates.',
+          },
+        },
+        {
+          title: isTh ? 'แตกไฟล์ ZIP ออกเป็นโฟลเดอร์' : 'Extract the ZIP file',
+          body: isTh
+            ? 'แตกไฟล์ ZIP ลงในโฟลเดอร์ที่หาง่าย ข้างในต้องเห็นไฟล์ manifest.json โดยตรง'
+            : 'Extract the ZIP into a folder and confirm manifest.json sits directly inside.',
+        },
+        {
+          title: isTh ? 'เปิดหน้า about:debugging ใน Firefox' : 'Open about:debugging in Firefox',
+          body: isTh
+            ? 'คัดลอกที่อยู่ด้านล่างไปวางในแถบ URL ของ Firefox เพื่อเปิดหน้าโหลดส่วนขยายชั่วคราว'
+            : 'Copy and paste the URL below into the Firefox address bar.',
+          copyText: 'about:debugging#/runtime/this-firefox',
+        },
+        {
+          title: isTh ? 'กด Load Temporary Add-on... แล้วเลือก manifest.json' : 'Click Load Temporary Add-on and pick manifest.json',
+          body: isTh
+            ? 'กดปุ่ม Load Temporary Add-on... แล้วเลือกไฟล์ manifest.json ในโฟลเดอร์ที่แตกไว้ จากนั้นรีเฟรชหน้าเว็บดูวิดีโอ'
+            : 'Click Load Temporary Add-on..., select manifest.json from the extracted folder, and refresh your video page.',
+        },
+      ];
+    }
+
     if (isAndroid) {
       return [
         {
+          title: isTh ? 'ติดตั้งเบราว์เซอร์ที่รองรับไฟล์ส่วนขยายจาก Google Play' : 'Install an extension-capable browser from Google Play',
+          body: isTh
+            ? 'เลือกติดตั้งแอปใดแอปหนึ่งด้านล่างจาก Google Play (Chrome และ Edge รุ่นปกติบน Android ไม่รองรับการโหลดไฟล์ส่วนขยาย)'
+            : 'Install one of these browsers from Google Play. Stock Chrome and Edge on Android cannot load unpacked extensions.',
+          links: [
+            { label: 'Titanium Browser (Google Play)', href: PLAY_TITANIUM_URL },
+            { label: 'Edge Canary (Google Play)', href: PLAY_EDGE_CANARY_URL, secondary: true },
+            { label: 'Quetta Browser (Google Play)', href: PLAY_QUETTA_URL, secondary: true },
+          ],
+        },
+        {
           title: isTh ? 'ดาวน์โหลดไฟล์ ZIP เวอร์ชันล่าสุด' : 'Download the latest extension ZIP',
           body: isTh
-            ? `ใช้เบราว์เซอร์ที่รองรับส่วนขยายบน Android เช่น Titanium Browser, Vivaldi หรือ Quetta (Chromium 111+) แล้วโหลดไฟล์ ${zipName}`
-            : `Use an extension-capable Android browser such as Titanium Browser, Vivaldi, or Quetta (Chromium 111+), then download ${zipName}.`,
+            ? `เปิดลิงก์นี้ในเบราว์เซอร์ที่เลือก แล้วดาวน์โหลดไฟล์ ${zipName}`
+            : `Download ${zipName} inside your chosen browser.`,
           cta: { label: isTh ? `ดาวน์โหลด ${zipName}` : `Download ${zipName}`, href: zipUrl },
         },
         {
           title: isTh ? 'แตกไฟล์ ZIP ออกเป็นโฟลเดอร์' : 'Extract the ZIP file to a folder',
           body: isTh
-            ? 'เปิดแอปจัดการไฟล์แล้วแตกไฟล์ ZIP ให้เรียบร้อย ข้างในต้องเห็น manifest.json, content.js, styles.css และโฟลเดอร์ icons/'
-            : 'Extract the archive in your file manager. Confirm the folder contains manifest.json, content.js, styles.css, and icons/.',
+            ? 'เปิดแอปจัดการไฟล์แล้วแตกไฟล์ ZIP ให้เรียบร้อย ข้างในต้องเห็นไฟล์ manifest.json โดยตรง'
+            : 'Extract the archive in your file manager and confirm manifest.json is directly inside the folder.',
           note: {
             type: 'warning',
             text: isTh
@@ -268,22 +364,16 @@
           },
         },
         {
-          title: isTh ? 'เปิดหน้าส่วนขยายและเปิด Developer mode' : 'Open extensions page and enable Developer mode',
+          title: isTh ? 'เปิดหน้าส่วนขยายและกด Load unpacked' : 'Open extensions page and tap Load unpacked',
           body: isTh
-            ? 'คัดลอกที่อยู่ด้านล่างไปวางในแถบ URL ของ Titanium Browser แล้วเปิดสวิตช์ Developer mode'
-            : 'Copy the URL below into the Titanium Browser address bar and switch Developer mode on.',
+            ? 'เปิดหน้าส่วนขยาย (ใช้ edge://extensions หากใช้ Edge Canary) เปิดสวิตช์ Developer mode แล้วกด Load unpacked เลือกโฟลเดอร์ที่มี manifest.json'
+            : 'Open the extensions page (use edge://extensions on Edge Canary), enable Developer mode, tap Load unpacked, and pick the folder containing manifest.json.',
           copyText: 'chrome://extensions',
-        },
-        {
-          title: isTh ? 'กด Load unpacked แล้วเลือกโฟลเดอร์' : 'Tap Load unpacked and pick the folder',
-          body: isTh
-            ? 'เลือกโฟลเดอร์ที่แตกออกมาซึ่งมีไฟล์ manifest.json อยู่ข้างใน เสร็จแล้วรีเฟรชหน้าเว็บดูวิดีโอ'
-            : 'Choose the extracted folder that holds manifest.json directly inside, then refresh your video page.',
           note: {
             type: 'info',
             text: isTh
-              ? 'บางเบราว์เซอร์บนมือถืออาจล้างส่วนขยายที่โหลดแบบ unpacked เมื่อปิดแอป หากหายสามารถกดโหลดโฟลเดอร์เดิมซ้ำได้'
-              : 'Some mobile browsers unload temporary unpacked extensions after restart. You can reload the same folder if needed.',
+              ? 'บางแอปบนมือถืออาจล้างส่วนขยายที่โหลดเองเมื่อปิดแอป หากหายสามารถกดโหลดโฟลเดอร์เดิมซ้ำได้'
+              : 'Some mobile browsers clear unpacked extensions after restart. You can reload the same folder if needed.',
           },
         },
       ];
@@ -324,8 +414,8 @@
         note: {
           type: 'success',
           text: isTh
-            ? 'ส่วนขยายจะทำงานในทุก iframe รวมถึง about:blank อัตโนมัติโดยไม่ต้องตั้งค่าเพิ่ม'
-            : 'The extension runs inside all frames, including about:blank iframes, with no extra setup.',
+            ? 'เสร็จเรียบร้อย ไม่ต้องตั้งค่าอะไรเพิ่มเติม เปิดดูวิดีโอได้เลย'
+            : 'All set. No extra setup is needed, just watch your videos.',
         },
       },
     ];
@@ -333,7 +423,10 @@
 
   function detectPlatform() {
     const ua = navigator.userAgent || '';
-    if (/Android/i.test(ua)) return { platform: 'android', name: 'Android' };
+    if (/Android/i.test(ua)) {
+      return { platform: 'android', name: /Firefox\//i.test(ua) ? 'Firefox (Android)' : 'Android' };
+    }
+    if (/Firefox\//i.test(ua)) return { platform: 'firefox', name: 'Firefox' };
     if (/Edg\//i.test(ua)) return { platform: 'edge', name: 'Microsoft Edge' };
     if (/OPR\//i.test(ua)) return { platform: 'chrome', name: 'Opera' };
     if (navigator.brave && typeof navigator.brave.isBrave === 'function') return { platform: 'chrome', name: 'Brave' };
@@ -518,7 +611,20 @@
       p.textContent = step.body;
       panel.appendChild(p);
 
-      if (step.cta) {
+      if (step.links && step.links.length > 0) {
+        const row = document.createElement('div');
+        row.className = 'step-action-row';
+        step.links.forEach((item) => {
+          const link = document.createElement('a');
+          link.className = item.secondary ? 'action-btn is-secondary' : 'action-btn';
+          link.href = item.href;
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
+          link.textContent = item.label;
+          row.appendChild(link);
+        });
+        panel.appendChild(row);
+      } else if (step.cta) {
         const row = document.createElement('div');
         row.className = 'step-action-row';
         const link = document.createElement('a');
