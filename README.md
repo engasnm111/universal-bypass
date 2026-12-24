@@ -51,6 +51,8 @@
 ### Option 4: iOS / iPadOS (Safari)
 
 > On iPhone and iPad, Chrome and Edge do not support browser extensions. Use **Safari** with one of the userscript runner apps below.
+>
+> **Important:** Turning on the toggle inside Safari's **Manage Extensions** menu is not enough for cross-origin video player iframes. Always open **Settings → Apps → Safari → Extensions → [App] → All Websites / Other Websites → Allow**, then force-close and reopen Safari once.
 
 - **Stay for Safari (Free core, recommended)** ([App Store](https://apps.apple.com/app/id1591620171))
   1. Install **Stay for Safari** from the App Store (the free tier is enough; Pro is optional).

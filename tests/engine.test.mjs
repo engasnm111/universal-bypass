@@ -567,6 +567,7 @@ test('manifest, package.json, userscript version parity and sync', () => {
   const releaseUserscriptUrl = 'https://github.com/engasnm111/universal-bypass/releases/latest/download/video-ad-skipper.user.js';
   assert.match(userscript, new RegExp(`^// @downloadURL\\s+${releaseUserscriptUrl.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'm'));
   assert.match(userscript, new RegExp(`^// @updateURL\\s+${releaseUserscriptUrl.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'm'));
+  assert.match(userscript, /^\/\/ @inject-into\s+page$/m);
   assert.ok(userscript.trimEnd().endsWith('})();'));
 
   const logoPath = path.join(rootDir, 'assets', 'logo.png');
@@ -1803,7 +1804,104 @@ for (const target of TARGETS) {
     const allowedPopup = env.window.open('https://partner-player.example/open', '_blank');
     assert.ok(allowedPopup, 'touchstart on <button> must preserve intentional cross-origin popup');
   });
+
+  test(`[${target.name}] late-injected JWPlayer .jw-flag-ads fallback and .watch-bnn banner cleanup`, () => {
+    const jwAdVideo = new Element('video', {
+      src: 'https://same-origin.example/slot.mp4',
+      duration: 65,
+      currentTime: 2,
+    });
+    const jwContainer = new Element('div', { class: 'jwplayer jw-flag-ads' }, [jwAdVideo]);
+
+    const bannerTop = new Element('div', { class: 'watch-bnn' }, [
+      new AnchorElement('a', { href: 'https://dooball168.pro/', target: '_blank' }, [new Element('img')]),
+    ]);
+    const bannerBottom = new Element('div', { class: 'watch-bnn' }, [
+      new AnchorElement('a', { href: 'https://funky99.biz/', target: '_blank' }, [new Element('img')]),
+    ]);
+    const mainPlayer = new Element('div', { id: 'mpPlayer' }, [jwContainer]);
+
+    const env = loadScriptInSandbox(
+      target.filePath,
+      [bannerTop, mainPlayer, bannerBottom],
+      'https://stream.example/ep/1'
+    );
+    let skipAdCalls = 0;
+    env.window.jwplayer = () => ({
+      skipAd() { skipAdCalls += 1; },
+    });
+    env.runTick();
+
+    assert.equal(jwAdVideo.muted, true, '.jw-flag-ads video must be muted');
+    assert.equal(jwAdVideo.currentTime, 65, '.jw-flag-ads video must seek to duration');
+    assert.ok(skipAdCalls >= 1, 'late-injected JWPlayer .jw-flag-ads must invoke skipAd()');
+    assert.equal(bannerTop.style.display, 'none', '.watch-bnn top banner (dooball168.pro) must collapse');
+    assert.equal(bannerBottom.style.display, 'none', '.watch-bnn bottom banner (funky99.biz) must collapse');
+    assert.equal(mainPlayer.style.display, '', '#mpPlayer container must stay visible');
+  });
 }
+
+test('userscript targets unsafeWindow when distinct from sandbox window', async () => {
+  const code = fs.readFileSync(userscriptPath, 'utf8');
+  const htmlEl = new Element('html');
+  const headEl = new Element('head');
+  const bodyEl = new Element('body');
+  htmlEl.appendChild(headEl);
+  htmlEl.appendChild(bodyEl);
+  const document = {
+    readyState: 'complete',
+    hidden: false,
+    documentElement: htmlEl,
+    head: headEl,
+    body: bodyEl,
+    createElement: (tag) => (String(tag).toLowerCase() === 'a' ? new AnchorElement('a') : new Element(tag)),
+    getElementById: (id) => htmlEl.querySelector(`#${id}`),
+    getElementsByTagName: (tag) => htmlEl.querySelectorAll(tag),
+    querySelector: (sel) => htmlEl.querySelector(sel),
+    querySelectorAll: (sel) => htmlEl.querySelectorAll(sel),
+    addEventListener: () => {},
+  };
+
+  let receivedSetupCfg = null;
+  const pageWindow = {
+    location: new URL('https://stream.example/watch/1'),
+    fetch: async () => new FakeResponse('REAL_FETCH', { status: 200 }),
+    XMLHttpRequest: class FakePageXHR {},
+    jwplayer: () => ({
+      setup(cfg) { receivedSetupCfg = cfg; },
+    }),
+  };
+  pageWindow.XMLHttpRequest.prototype.open = function () {};
+  pageWindow.XMLHttpRequest.prototype.send = function () {};
+
+  const sandboxWindow = {
+    document,
+    location: new URL('https://isolated.example/'),
+    unsafeWindow: pageWindow,
+    Response: FakeResponse,
+    Headers,
+    URL,
+    Event: class FakeEvent { constructor(type) { this.type = type; } },
+    setInterval: () => 1,
+    setTimeout: () => 1,
+    clearTimeout: () => {},
+    console: { log: () => {}, warn: () => {}, error: () => {} },
+  };
+  sandboxWindow.window = sandboxWindow;
+  sandboxWindow.self = sandboxWindow;
+  sandboxWindow.top = sandboxWindow;
+
+  vm.runInNewContext(code, sandboxWindow, { filename: userscriptPath });
+
+  assert.equal(pageWindow.__universalAdSkipperLoaded, true, 'userscript must set guard on unsafeWindow');
+  assert.equal(sandboxWindow.__universalAdSkipperLoaded, undefined, 'isolated window must stay untouched');
+
+  pageWindow.jwplayer('box').setup({ advertising: { tag: 'https://ads.example/vast.xml' }, file: 'https://media.example/main.m3u8' });
+  assert.equal('advertising' in receivedSetupCfg, false, 'unsafeWindow.jwplayer wrapper must strip advertising');
+
+  const vastRes = await pageWindow.fetch('https://ads.example/vast.xml');
+  assert.equal(await vastRes.text(), '<VAST version="3.0"></VAST>', 'unsafeWindow.fetch must intercept VAST XML');
+});
 
 test('packaging script writes valid zip header and accurate SHA-256 sums', () => {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'universal-bypass-pkg-'));
