@@ -48,6 +48,25 @@
 2. ติดตั้ง Tampermonkey ในแอปนั้นแล้วกดลิงก์ติดตั้งสคริปต์ด้านบน (ใช้ได้ครบทั้ง 4 แอป รวมถึง Firefox บนมือถือ) หรือแตกไฟล์ `.zip` จาก Release แล้วกด **Load unpacked** ใน `chrome://extensions` (`edge://extensions` สำหรับ Edge Canary) โดยเปิด **Developer mode**
 3. บางเบราว์เซอร์บนมือถืออาจล้างส่วนขยายที่โหลดเองเมื่อปิดแอป หากเน้นใช้งานถาวรแนะนำวิธีที่ 1 (Tampermonkey)
 
+### วิธีที่ 4: iOS / iPadOS (Safari)
+
+> บน iPhone และ iPad เบราว์เซอร์ Chrome และ Edge ไม่รองรับส่วนขยาย ต้องใช้งานผ่าน **Safari** คู่กับแอปด้านล่าง
+
+- **Stay for Safari (ฟรีในฟีเจอร์หลัก · แนะนำ)** ([App Store](https://apps.apple.com/app/id1591620171))
+  1. ดาวน์โหลด **Stay for Safari** จาก App Store (ใช้เวอร์ชันฟรีได้เลย ไม่ต้องซื้อ Pro)
+  2. เปิดสิทธิ์ที่ **การตั้งค่า (Settings) → Safari → ส่วนขยาย (Extensions) → Stay** แล้วเลือกอนุญาตทุกเว็บไซต์
+  3. เปิดแอป Stay กด **+ → Link / From URL** แล้ววางลิงก์ `https://github.com/engasnm111/universal-bypass/releases/latest/download/video-ad-skipper.user.js`
+  4. เปิดดูวิดีโอผ่าน **Safari** (หากขึ้นถามสิทธิ์ให้กด **อนุญาตเสมอ / Always Allow**)
+- **Userscripts (ฟรี 100% · โอเพนซอร์ส)** ([App Store](https://apps.apple.com/app/id1463298887))
+  1. ดาวน์โหลด **Userscripts** จาก App Store
+  2. เปิดแอปแล้วเลือกโฟลเดอร์เก็บสคริปต์ (**Set Userscripts Directory**) จากนั้นเปิดสิทธิ์ที่ **Settings → Safari → Extensions → Userscripts** (อนุญาตทุกเว็บไซต์)
+  3. ดาวน์โหลด [video-ad-skipper.user.js](https://github.com/engasnm111/universal-bypass/releases/latest/download/video-ad-skipper.user.js) ใน Safari แล้วเปิดแอป **Files** ย้ายไฟล์จาก **Downloads** เข้าโฟลเดอร์ที่ตั้งไว้
+  4. เปิดดูวิดีโอผ่าน **Safari** (เมื่อมีเวอร์ชันใหม่ให้ดาวน์โหลดไฟล์ทับอีกครั้ง)
+- **Tampermonkey for Safari (เสียเงินซื้อแอปบน App Store)** ([App Store](https://apps.apple.com/app/id6738342400))
+  1. แจ้งให้ทราบ: **Tampermonkey for Safari เป็นแอปเสียเงินบน App Store** หากต้องการใช้งานฟรีแนะนำ **Stay** หรือ **Userscripts** ด้านบน
+  2. เปิดสิทธิ์ที่ **Settings → Safari → Extensions → Tampermonkey** แล้วอนุญาตทุกเว็บไซต์
+  3. กดลิงก์ [video-ad-skipper.user.js](https://github.com/engasnm111/universal-bypass/releases/latest/download/video-ad-skipper.user.js) ใน Safari แล้วกด **Install** (อัปเดตอัตโนมัติตาม Release ใหม่)
+
 **วิธีใช้งาน:** ไม่ต้องตั้งค่าอะไรเพิ่ม แค่เปิดหรือรีเฟรชหน้าเว็บดูวิดีโอ ระบบทำงานอัตโนมัติทันที
 
 ## คุณสมบัติหลัก

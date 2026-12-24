@@ -12,7 +12,10 @@
   const PLAY_EDGE_CANARY_URL = 'https://play.google.com/store/apps/details?id=com.microsoft.emmx.canary';
   const PLAY_FIREFOX_ANDROID_URL = 'https://play.google.com/store/apps/details?id=org.mozilla.firefox';
   const PLAY_QUETTA_URL = 'https://play.google.com/store/apps/details?id=net.quetta.browser';
-  const FALLBACK_VERSION = 'v1.8.1';
+  const IOS_STAY_URL = 'https://apps.apple.com/app/id1591620171';
+  const IOS_USERSCRIPTS_URL = 'https://apps.apple.com/app/id1463298887';
+  const IOS_TAMPERMONKEY_URL = 'https://apps.apple.com/app/id6738342400';
+  const FALLBACK_VERSION = 'v1.8.2';
   const FALLBACK_ZIP_URL = `${REPO_URL}/releases/download/${FALLBACK_VERSION}/universal-bypass-extension-${FALLBACK_VERSION}.zip`;
 
   const I18N = {
@@ -50,12 +53,23 @@
       platformEdgeNote: 'คอมพิวเตอร์ (Windows / macOS)',
       platformFirefoxNote: 'คอมพิวเตอร์และมือถือ (แนะนำวิธีที่ 1)',
       platformAndroidNote: 'Titanium / Edge Canary / Firefox / Quetta',
+      platformIosNote: 'Stay / Userscripts (ฟรี) · Tampermonkey (เสียเงิน)',
       detectPrefix: 'ตรวจพบเบราว์เซอร์ของคุณ:',
       methodLabel: '2. เลือกวิธีติดตั้ง',
+      methodLabelIos: '2. เลือกแอปตัวรันบน Safari (iOS / iPadOS)',
       tabUserscriptTitle: 'วิธีที่ 1: Tampermonkey',
       tabUserscriptDesc: '2 คลิก เร็วสุด อัปเดตอัตโนมัติตาม Release ใหม่',
       tabExtensionTitle: 'วิธีที่ 2: Extension ZIP',
       tabExtensionDesc: 'ไม่ต้องลง Tampermonkey รองรับตัวเล่นซ้อนหลายชั้นครบที่สุด',
+      tabIosStayTitle: 'Stay for Safari',
+      tabIosStayBadge: 'ฟรี · แนะนำ',
+      tabIosStayDesc: 'ฟรีสำหรับฟีเจอร์หลัก วางลิงก์ติดตั้งง่ายสุด ไม่ต้องจัดการไฟล์',
+      tabIosUserscriptsTitle: 'Userscripts',
+      tabIosUserscriptsBadge: 'ฟรี 100%',
+      tabIosUserscriptsDesc: 'ฟรีและโอเพนซอร์สทั้งหมด เก็บสคริปต์เป็นไฟล์ในแอป Files',
+      tabIosTampermonkeyTitle: 'Tampermonkey for Safari',
+      tabIosTampermonkeyBadge: 'เสียเงินซื้อแอป',
+      tabIosTampermonkeyDesc: 'แอปเสียเงินบน App Store เหมาะสำหรับคนที่ซื้อไว้แล้ว อัปเดตอัตโนมัติ',
       progressText: (cur, total) => `ขั้นที่ ${cur} จาก ${total}`,
       progressDone: 'ติดตั้งครบทุกขั้นแล้ว',
       prevBtn: 'ย้อนกลับ',
@@ -114,7 +128,7 @@
       card5Title: 'Hide gambling banner rails',
       card6Title: 'Block popups and redirect tabs',
       card7Title: 'Works on embedded video players',
-      card8Title: 'Desktop and Android ready',
+      card8Title: 'Desktop, Android & iOS ready',
       wizardHeading: 'Click-by-click install wizard',
       wizardSub: 'Pick your browser and install method, then follow each step until done.',
       releaseLoading: 'Checking latest release on GitHub...',
@@ -125,12 +139,23 @@
       platformEdgeNote: 'Desktop (Windows / macOS)',
       platformFirefoxNote: 'Desktop & Mobile (Method 1 recommended)',
       platformAndroidNote: 'Titanium / Edge Canary / Firefox / Quetta',
+      platformIosNote: 'Stay / Userscripts (Free) · Tampermonkey (Paid)',
       detectPrefix: 'Detected browser:',
       methodLabel: '2. Choose install method',
+      methodLabelIos: '2. Choose a Safari runner app (iOS / iPadOS)',
       tabUserscriptTitle: 'Method 1: Tampermonkey',
       tabUserscriptDesc: '2 clicks, fastest setup, auto-updates on new releases',
       tabExtensionTitle: 'Method 2: Extension ZIP',
       tabExtensionDesc: 'No Tampermonkey required, best coverage for nested players',
+      tabIosStayTitle: 'Stay for Safari',
+      tabIosStayBadge: 'Free · Best pick',
+      tabIosStayDesc: 'Free core features, paste link to install, no file juggling',
+      tabIosUserscriptsTitle: 'Userscripts',
+      tabIosUserscriptsBadge: '100% Free',
+      tabIosUserscriptsDesc: 'Completely free and open source, file-based via Files app',
+      tabIosTampermonkeyTitle: 'Tampermonkey for Safari',
+      tabIosTampermonkeyBadge: 'Paid app',
+      tabIosTampermonkeyDesc: 'Paid download on App Store, best if you already own it',
       progressText: (cur, total) => `Step ${cur} of ${total}`,
       progressDone: 'All steps completed',
       prevBtn: 'Previous',
@@ -177,6 +202,138 @@
     const extUrl = isEdge ? 'edge://extensions' : 'chrome://extensions';
     const tmUrl = isEdge ? TAMPERMONKEY_EDGE_URL : (isFirefox ? TAMPERMONKEY_FIREFOX_URL : TAMPERMONKEY_CHROME_URL);
     const zipName = `universal-bypass-extension-${releaseTag}.zip`;
+
+    if (platform === 'ios') {
+      if (method === 'ios-userscripts') {
+        return [
+          {
+            title: isTh ? 'ดาวน์โหลดแอป Userscripts (ฟรี 100% โอเพนซอร์ส)' : 'Install Userscripts (100% Free & Open Source)',
+            body: isTh
+              ? 'กดปุ่มด้านล่างเพื่อติดตั้งแอป Userscripts จาก App Store (ฟรีทั้งหมด ไม่มีค่าใช้จ่ายแอบแฝง)'
+              : 'Install Userscripts from the App Store. It is completely free and open source.',
+            cta: { label: isTh ? 'ดาวน์โหลด Userscripts (App Store · ฟรี)' : 'Get Userscripts (App Store · Free)', href: IOS_USERSCRIPTS_URL },
+          },
+          {
+            title: isTh ? 'เลือกโฟลเดอร์และเปิดสิทธิ์ใน Safari' : 'Set folder and enable Safari extension',
+            body: isTh
+              ? 'เปิดแอป Userscripts แล้วกด Set Userscripts Directory เพื่อเลือกโฟลเดอร์เก็บสคริปต์ (เช่น บน iPhone หรือ iCloud Drive) จากนั้นไปที่ การตั้งค่า (Settings) → Safari → ส่วนขยาย (Extensions) → Userscripts แล้วเปิดใช้งานและเลือกอนุญาตทุกเว็บไซต์'
+              : 'Open Userscripts and tap Set Userscripts Directory (On My iPhone or iCloud Drive). Then enable Settings → Safari → Extensions → Userscripts and allow all websites.',
+            note: {
+              type: 'info',
+              text: isTh
+                ? 'Chrome และ Edge บน iOS ไม่รองรับส่วนขยาย ต้องใช้งานผ่าน Safari เท่านั้น'
+                : 'Chrome and Edge on iOS cannot load extensions. Use Safari instead.',
+            },
+          },
+          {
+            title: isTh ? 'ดาวน์โหลดไฟล์สคริปต์แล้วย้ายเข้าโฟลเดอร์' : 'Download script and move it into the folder',
+            body: isTh
+              ? 'เปิดลิงก์ด้านล่างใน Safari เพื่อดาวน์โหลดไฟล์ video-ad-skipper.user.js จากนั้นเปิดแอป Files ย้ายไฟล์จาก Downloads ไปไว้ในโฟลเดอร์ที่ตั้งค่าไว้ในข้อ 2'
+              : 'Download video-ad-skipper.user.js in Safari, then open the Files app and move it from Downloads into the directory you picked in step 2.',
+            cta: { label: isTh ? 'ดาวน์โหลด video-ad-skipper.user.js' : 'Download video-ad-skipper.user.js', href: RELEASE_USERSCRIPT_URL },
+            copyText: RELEASE_USERSCRIPT_URL,
+          },
+          {
+            title: isTh ? 'เปิดดูวิดีโอผ่าน Safari ได้เลย' : 'Watch in Safari',
+            body: isTh
+              ? 'เปิดหรือรีเฟรชหน้าเว็บดูวิดีโอใน Safari หากขึ้นถามสิทธิ์ให้กดอนุญาตเสมอ (Always Allow) เมื่อมีเวอร์ชันใหม่ให้ดาวน์โหลดไฟล์ทับในโฟลเดอร์เดิม'
+              : 'Open or refresh your video page in Safari and tap Always Allow if prompted. When a new release ships, re-download and replace the file in that folder.',
+            note: {
+              type: 'success',
+              text: isTh
+                ? 'ใช้งานฟรี 100% และไม่มีโฆษณาหรือการเก็บข้อมูล'
+                : '100% free with zero tracking or ads.',
+            },
+          },
+        ];
+      }
+
+      if (method === 'ios-tampermonkey') {
+        return [
+          {
+            title: isTh ? 'ดาวน์โหลด Tampermonkey for Safari (แอปเสียเงิน)' : 'Install Tampermonkey for Safari (Paid app)',
+            body: isTh
+              ? 'แอปนี้เหมาะสำหรับคนที่ซื้อ Tampermonkey บน App Store ไว้แล้ว หรือต้องการใช้อินเทอร์เฟซแบบเดียวกับบนคอมพร้อมอัปเดตอัตโนมัติ'
+              : 'Best if you already own Tampermonkey on the App Store or want the familiar desktop interface with automatic updates.',
+            cta: { label: isTh ? 'เปิด Tampermonkey บน App Store (เสียเงิน)' : 'Get Tampermonkey (App Store · Paid)', href: IOS_TAMPERMONKEY_URL },
+            note: {
+              type: 'warning',
+              text: isTh
+                ? 'แจ้งให้ทราบ: Tampermonkey for Safari เป็นแอปเสียเงินซื้อบน App Store หากต้องการใช้งานฟรีแนะนำเลือกแท็บ Stay for Safari หรือ Userscripts แทน'
+                : 'Paid app notice: Tampermonkey for Safari is a paid download on the App Store. Pick Stay for Safari or Userscripts if you want a free option.',
+            },
+          },
+          {
+            title: isTh ? 'เปิดสิทธิ์ใน Settings → Safari → Extensions' : 'Enable in Settings → Safari → Extensions',
+            body: isTh
+              ? 'ไปที่ การตั้งค่า (Settings) → Safari → ส่วนขยาย (Extensions) → Tampermonkey เปิดสวิตช์ใช้งานและเลือกอนุญาตทุกเว็บไซต์'
+              : 'Open Settings → Safari → Extensions → Tampermonkey, turn it on, and allow access on all websites.',
+          },
+          {
+            title: isTh ? 'ติดตั้งสคริปต์และกด Install' : 'Open the link and tap Install',
+            body: isTh
+              ? 'กดปุ่มด้านล่างใน Safari แล้วกด Install ในหน้า Tampermonkey (หรือคัดลอกลิงก์ไปวางใน Utilities → Install from URL)'
+              : 'Tap below in Safari and tap Install in Tampermonkey (or paste the link via Utilities → Install from URL).',
+            cta: { label: isTh ? 'ติดตั้ง video-ad-skipper.user.js' : 'Install video-ad-skipper.user.js', href: RELEASE_USERSCRIPT_URL },
+            copyText: RELEASE_USERSCRIPT_URL,
+          },
+          {
+            title: isTh ? 'เปิดดูวิดีโอผ่าน Safari ได้เลย' : 'Watch in Safari',
+            body: isTh
+              ? 'รีเฟรชหน้าเว็บดูวิดีโอใน Safari ได้ทันที หากขึ้นถามสิทธิ์ให้กด Always Allow ระบบจะอัปเดตอัตโนมัติเมื่อออก Release ใหม่'
+              : 'Refresh your video page in Safari and tap Always Allow if prompted. New releases update automatically.',
+            note: {
+              type: 'success',
+              text: isTh
+                ? 'อัปเดตสคริปต์อัตโนมัติตาม GitHub Release ล่าสุด'
+                : 'Updates automatically when a new GitHub Release is published.',
+            },
+          },
+        ];
+      }
+
+      return [
+        {
+          title: isTh ? 'ดาวน์โหลด Stay for Safari (ฟรี · แนะนำ)' : 'Install Stay for Safari (Free · Recommended)',
+          body: isTh
+            ? 'กดปุ่มด้านล่างเพื่อดาวน์โหลด Stay for Safari จาก App Store ใช้ฟีเจอร์หลักได้ฟรี ไม่จำเป็นต้องซื้อ Pro'
+            : 'Download Stay for Safari from the App Store. The free tier covers everything needed here; Pro is optional.',
+          cta: { label: isTh ? 'ดาวน์โหลด Stay for Safari (App Store · ฟรี)' : 'Get Stay for Safari (App Store · Free)', href: IOS_STAY_URL },
+          note: {
+            type: 'info',
+            text: isTh
+              ? 'Chrome และ Edge บน iOS ไม่รองรับส่วนขยาย ต้องเปิดดูผ่าน Safari เท่านั้น'
+              : 'Chrome and Edge on iOS cannot load extensions. Use Safari instead.',
+          },
+        },
+        {
+          title: isTh ? 'เปิดสิทธิ์ใน Settings → Safari → Extensions' : 'Enable in Settings → Safari → Extensions',
+          body: isTh
+            ? 'ไปที่ การตั้งค่า (Settings) → Safari → ส่วนขยาย (Extensions) → Stay เปิดสวิตช์ใช้งานและเลือกอนุญาตทุกเว็บไซต์'
+            : 'Open Settings → Safari → Extensions → Stay, switch it on, and allow access on all websites.',
+        },
+        {
+          title: isTh ? 'เพิ่มสคริปต์จากลิงก์ในแอป Stay' : 'Add the script URL in Stay',
+          body: isTh
+            ? 'คัดลอกลิงก์ด้านล่าง เปิดแอป Stay กดเครื่องหมาย + → Link / From URL แล้ววางลิงก์เพื่อกดติดตั้ง (หรือลองกดปุ่มเปิดลิงก์ใน Safari โดยตรง)'
+            : 'Copy the URL below, open Stay, tap + → Link / From URL, and paste it to install (or tap the button below in Safari).',
+          cta: { label: isTh ? 'เปิดลิงก์ video-ad-skipper.user.js' : 'Open video-ad-skipper.user.js', href: RELEASE_USERSCRIPT_URL },
+          copyText: RELEASE_USERSCRIPT_URL,
+        },
+        {
+          title: isTh ? 'เปิดดูวิดีโอผ่าน Safari ได้เลย' : 'Watch in Safari',
+          body: isTh
+            ? 'เปิดหรือรีเฟรชหน้าเว็บดูวิดีโอใน Safari หากขึ้นถามสิทธิ์ให้กดอนุญาตเสมอ (Always Allow)'
+            : 'Open or refresh your video page in Safari and tap Always Allow when prompted.',
+          note: {
+            type: 'success',
+            text: isTh
+              ? 'ใช้ฟรีสำหรับฟีเจอร์หลักและรองรับการอัปเดตผ่านลิงก์ในแอป Stay (ไม่ต้องซื้อ Pro ก็ใช้งานได้ครบ)'
+              : 'Free core tier works cleanly and supports updating from the script link inside Stay.',
+          },
+        },
+      ];
+    }
 
     if (method === 'userscript') {
       if (isFirefox) {
@@ -423,6 +580,12 @@
 
   function detectPlatform() {
     const ua = navigator.userAgent || '';
+    if (/iPhone|iPad|iPod/i.test(ua)) {
+      return { platform: 'ios', name: /iPad/i.test(ua) ? 'iPadOS (Safari)' : 'iOS (Safari)' };
+    }
+    if (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1) {
+      return { platform: 'ios', name: 'iPadOS (Safari)' };
+    }
     if (/Android/i.test(ua)) {
       return { platform: 'android', name: /Firefox\//i.test(ua) ? 'Firefox (Android)' : 'Android' };
     }
@@ -451,7 +614,7 @@
     lang: initialLang,
     theme: initialTheme,
     platform: detected.platform,
-    method: 'userscript',
+    method: detected.platform === 'ios' ? 'ios-stay' : 'userscript',
     stepIndex: 0,
     completed: false,
     releaseTag: FALLBACK_VERSION,
@@ -533,6 +696,29 @@
     }
   }
 
+  function syncMethodTabsUi() {
+    const t = I18N[state.lang];
+    const isIos = state.platform === 'ios';
+    const tabGroup = document.querySelector('.method-tabs');
+    if (isIos) {
+      if (!state.method.startsWith('ios-')) state.method = 'ios-stay';
+      if (tabGroup) tabGroup.classList.add('is-three-col');
+      el('method-label').textContent = t.methodLabelIos;
+    } else {
+      if (state.method.startsWith('ios-')) state.method = 'userscript';
+      if (tabGroup) tabGroup.classList.remove('is-three-col');
+      el('method-label').textContent = t.methodLabel;
+    }
+
+    document.querySelectorAll('.method-tab[data-method]').forEach((tab) => {
+      const visible = isIos ? tab.dataset.scope === 'ios' : tab.dataset.scope !== 'ios';
+      tab.hidden = !visible;
+      const active = visible && tab.dataset.method === state.method;
+      tab.setAttribute('aria-selected', String(active));
+      tab.setAttribute('tabindex', active ? '0' : '-1');
+    });
+  }
+
   function renderStepPanel() {
     const t = I18N[state.lang];
     const steps = getSteps(state);
@@ -567,7 +753,7 @@
     el('progress-text').textContent = state.completed ? t.progressDone : t.progressText(state.stepIndex + 1, total);
 
     const panel = el('step-panel');
-    panel.setAttribute('aria-labelledby', state.method === 'userscript' ? 'tab-userscript' : 'tab-extension');
+    panel.setAttribute('aria-labelledby', `tab-${state.method}`);
     panel.classList.remove('is-entering');
     panel.innerHTML = '';
     void panel.offsetWidth;
@@ -705,6 +891,15 @@
     el('tab-userscript-desc').textContent = t.tabUserscriptDesc;
     el('tab-extension-title').textContent = t.tabExtensionTitle;
     el('tab-extension-desc').textContent = t.tabExtensionDesc;
+    el('tab-ios-stay-title').textContent = t.tabIosStayTitle;
+    el('tab-ios-stay-badge').textContent = t.tabIosStayBadge;
+    el('tab-ios-stay-desc').textContent = t.tabIosStayDesc;
+    el('tab-ios-userscripts-title').textContent = t.tabIosUserscriptsTitle;
+    el('tab-ios-userscripts-badge').textContent = t.tabIosUserscriptsBadge;
+    el('tab-ios-userscripts-desc').textContent = t.tabIosUserscriptsDesc;
+    el('tab-ios-tampermonkey-title').textContent = t.tabIosTampermonkeyTitle;
+    el('tab-ios-tampermonkey-badge').textContent = t.tabIosTampermonkeyBadge;
+    el('tab-ios-tampermonkey-desc').textContent = t.tabIosTampermonkeyDesc;
     el('detect-note').textContent = `${t.detectPrefix} ${detected.name}`;
 
     el('about-heading').textContent = t.aboutHeading;
@@ -733,6 +928,7 @@
     el('footer-readme').href = t.readmeHref;
 
     renderReleaseStatus();
+    syncMethodTabsUi();
     applyTheme(state.theme);
     renderStepPanel();
 
@@ -763,6 +959,7 @@
         state.stepIndex = 0;
         state.completed = false;
         syncPlatformUi();
+        syncMethodTabsUi();
         renderStepPanel();
       });
     });
@@ -772,29 +969,32 @@
       state.method = method;
       state.stepIndex = 0;
       state.completed = false;
-      methodTabs.forEach((tab) => {
-        const active = tab.dataset.method === method;
-        tab.setAttribute('aria-selected', String(active));
-        tab.setAttribute('tabindex', active ? '0' : '-1');
-        if (active && focusTab) tab.focus();
-      });
+      syncMethodTabsUi();
+      if (focusTab) {
+        const activeTab = methodTabs.find((tab) => !tab.hidden && tab.dataset.method === method);
+        if (activeTab) activeTab.focus();
+      }
       renderStepPanel();
     };
-    methodTabs.forEach((tab, idx) => {
+    syncMethodTabsUi();
+    methodTabs.forEach((tab) => {
       tab.addEventListener('click', () => selectMethod(tab.dataset.method, false));
       tab.addEventListener('keydown', (e) => {
+        const visibleTabs = methodTabs.filter((item) => !item.hidden);
+        const visibleIdx = visibleTabs.indexOf(tab);
+        if (visibleIdx === -1) return;
         if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
           e.preventDefault();
-          selectMethod(methodTabs[(idx + 1) % methodTabs.length].dataset.method, true);
+          selectMethod(visibleTabs[(visibleIdx + 1) % visibleTabs.length].dataset.method, true);
         } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
           e.preventDefault();
-          selectMethod(methodTabs[(idx - 1 + methodTabs.length) % methodTabs.length].dataset.method, true);
+          selectMethod(visibleTabs[(visibleIdx - 1 + visibleTabs.length) % visibleTabs.length].dataset.method, true);
         } else if (e.key === 'Home') {
           e.preventDefault();
-          selectMethod(methodTabs[0].dataset.method, true);
+          selectMethod(visibleTabs[0].dataset.method, true);
         } else if (e.key === 'End') {
           e.preventDefault();
-          selectMethod(methodTabs[methodTabs.length - 1].dataset.method, true);
+          selectMethod(visibleTabs[visibleTabs.length - 1].dataset.method, true);
         }
       });
     });

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Universal Video Ad Skipper & Cleaner
 // @namespace    https://github.com/engasnm111/universal-bypass
-// @version      1.8.1
+// @version      1.8.2
 // @description  Auto-skip video ads, bypass anti-adblock walls, block ad-slot fragments and popups, and clean streaming player overlays.
 // @author       engasnm111
 // @icon         https://raw.githubusercontent.com/engasnm111/universal-bypass/main/extension/icons/icon128.png
@@ -1907,6 +1907,16 @@
                     }
                 }
             }
+            function setMaxAdPlaybackRate(v) {
+                const rates = [16.0, 4.0, 2.0];
+                for (let r = 0; r < rates.length; r++) {
+                    try {
+                        v.playbackRate = rates[r];
+                        if (v.playbackRate >= 2.0) return;
+                    } catch (e) { }
+                }
+            }
+
             for (let i = 0; i < videos.length; i++) {
                 const v = videos[i];
                 let hasScopedAdSkip = false;
@@ -1930,11 +1940,13 @@
                     const hasFiniteDuration = Number.isFinite(v.duration) && v.duration > 0;
                     const wasPaused = Boolean(v.paused);
                     const wasAtEnd = hasFiniteDuration && v.currentTime >= v.duration - 0.25;
-                    const needsAction = !v.muted || v.playbackRate !== 16.0 || (hasFiniteDuration && v.currentTime < v.duration);
-                    v.muted = true;
-                    v.playbackRate = 16.0;
+                    const needsAction = !v.muted || v.playbackRate < 2.0 || (hasFiniteDuration && v.currentTime < v.duration);
+                    try { v.muted = true; } catch (e) { }
                     if (hasFiniteDuration) {
-                        v.currentTime = v.duration;
+                        try { v.currentTime = v.duration; } catch (e) { }
+                    }
+                    setMaxAdPlaybackRate(v);
+                    if (hasFiniteDuration) {
                         if (wasPaused && typeof v.play === 'function') {
                             try {
                                 const playPromise = v.play();
@@ -2035,6 +2047,7 @@
     if (typeof document.addEventListener === 'function') {
         document.addEventListener('pointerdown', recordUserGesture, true);
         document.addEventListener('mousedown', recordUserGesture, true);
+        document.addEventListener('touchstart', recordUserGesture, { capture: true, passive: true });
     }
 
     const originalOpen = window.open;

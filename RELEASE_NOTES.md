@@ -4,6 +4,11 @@ Curated, version-specific release highlights are maintained in this file. Every 
 
 Keep entries factual and omit specific third-party streaming website domains or URLs.
 
+### What's new in v1.8.2
+
+- **iOS / iPadOS Safari playback and touch hardening.** Isolate `currentTime = duration` seeking from `playbackRate` with a `16x -> 4x -> 2x` fallback so WebKit rate limits never block ad skipping, and track passive `touchstart` gestures so legitimate taps are preserved on mobile video pages.
+- **iOS / iPadOS (Safari) Install Wizard and bilingual docs.** Add iOS / iPadOS auto-detection and dedicated step-by-step Safari guides for free options (**Stay for Safari** and open-source **Userscripts**) plus clearly labeled paid **Tampermonkey for Safari** in the web Install Wizard and both READMEs.
+
 ### What's new in v1.8.1
 
 - **Sequential JWPlayer ad-wrapper and playlist filtering.** Capture `on('complete')` and `once('complete')` callbacks before player setup (and detach them cleanly on `off('complete')`) so ad queues advance even when `trigger('complete')` is dropped or core modules fail to load, filter ad entries from `config.playlist` when main media remains, and keep custom `.skip-btn`/`div[id^="skip-"]` controls visible for auto-clicking.
