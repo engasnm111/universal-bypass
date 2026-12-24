@@ -1481,6 +1481,67 @@ for (const target of TARGETS) {
     assert.equal(normalShortClip.muted, false, 'short clip with no ad skip control must stay untouched');
     assert.equal(normalShortClip.playbackRate, 1, 'short clip with no ad skip control must keep 1x speed');
   });
+
+  test(`[${target.name}] icon-prefixed Thai skip buttons, wrapper frames, and paused ad ended dispatch`, () => {
+    // 1. Icon button with skip_next text, <a href="#">, plain nested div, and paused ad <video>
+    const iconSkipBtn = new Element('button', { class: 'amber-btn', 'aria-disabled': 'true' }, [
+      'ข้ามโฆษณา ',
+      new Element('span', { class: 'material-icons' }, ['skip_next']),
+    ]);
+    const hashSkipLink = new AnchorElement('a', { href: '#' }, ['ข้ามโฆษณา']);
+    const innerSpan = new Element('span', {}, ['ข้ามโฆษณา']);
+    const innerBox = new Element('div', { class: 'amber-box' }, [innerSpan]);
+    const outerAdWrapper = new Element('div', { class: 'ad-overlay-wrap' }, [innerBox]);
+
+    const pausedAdVideo = new Element('video', {
+      src: 'https://same-origin.example/ad.mp4',
+      duration: 15,
+      currentTime: 0,
+      paused: true,
+    });
+    let playCalls = 0;
+    const dispatched = [];
+    pausedAdVideo.play = () => {
+      playCalls += 1;
+      return Promise.resolve();
+    };
+    pausedAdVideo.dispatchEvent = (ev) => {
+      dispatched.push(ev.type);
+    };
+
+    const env = loadScriptInSandbox(
+      target.filePath,
+      [iconSkipBtn, hashSkipLink, outerAdWrapper, pausedAdVideo],
+      'https://same-origin.example/embed/3'
+    );
+    env.runTick();
+    env.runTick();
+
+    assert.ok(iconSkipBtn.clickCount >= 1, 'button with skip_next icon text must be clicked');
+    assert.equal(iconSkipBtn.hasAttribute('aria-disabled'), false, 'aria-disabled must be cleared');
+    assert.ok(hashSkipLink.clickCount >= 1, '<a href="#"> with explicit ข้ามโฆษณา text must be clicked');
+    assert.ok(innerSpan.clickCount >= 1, 'innermost explicit ข้ามโฆษณา span inside ad wrapper must be clicked');
+    assert.equal(outerAdWrapper.clickCount, 0, 'outer ad wrapper must not be clicked instead of inner control');
+
+    assert.equal(pausedAdVideo.muted, true);
+    assert.equal(pausedAdVideo.playbackRate, 16);
+    assert.equal(pausedAdVideo.currentTime, 15);
+    assert.ok(playCalls >= 1, 'paused ad video should call play()');
+    assert.equal(dispatched.filter((t) => t === 'timeupdate').length, 1, 'timeupdate should be dispatched once (throttled)');
+    assert.equal(dispatched.filter((t) => t === 'ended').length, 1, 'ended should be dispatched once (throttled)');
+
+    // 2. Wrapper frame containing only an <iframe> (no <video>) still clicks explicit ข้ามโฆษณา button
+    const frameOnlySkip = new Element('button', { class: 'amber-btn' }, ['ข้ามโฆษณา']);
+    const innerIframe = new Element('iframe');
+    innerIframe.setAttribute('src', 'https://inner.example/player');
+    const envFrameOnly = loadScriptInSandbox(
+      target.filePath,
+      [innerIframe, frameOnlySkip],
+      'https://wrapper.example/watch/1'
+    );
+    envFrameOnly.runTick();
+    assert.equal(frameOnlySkip.clickCount, 1, 'explicit ข้ามโฆษณา button must be clicked even without <video>');
+  });
 }
 
 test('packaging script writes valid zip header and accurate SHA-256 sums', () => {
