@@ -1521,6 +1521,8 @@
         '.mgp_adSkip',
         '.mgplayer-skip',
         '.vast-skip-button',
+        '#vast-skip-box',
+        '.vast-skip-box',
         '.fp-skip-btn',
         '.fluid_ad_skip_button',
         '.kt_imgrc_skip',
@@ -1687,7 +1689,7 @@
 
             const inner = findInnermostExplicitSkip(el);
             const closestInteractive = (inner && typeof inner.closest === 'function')
-                ? inner.closest('button, a, [role="button"]')
+                ? inner.closest('button, a, [role="button"], [onclick]')
                 : null;
             const target = (closestInteractive && !(closestInteractive.querySelector && closestInteractive.querySelector('video, iframe')))
                 ? closestInteractive
@@ -1706,7 +1708,7 @@
         return { clicked, foundVisible };
     }
 
-    function bypassPreVideoAdInterstitials(clickedSet, allowIframeSkip) {
+    function bypassPreVideoAdInterstitials(clickedSet, allowExplicitSkip) {
         const seen = clickedSet || new Set();
         let clicked = false;
         const banners = document.getElementById('banners');
@@ -1728,7 +1730,34 @@
             }
         });
 
-        if (allowIframeSkip) {
+        document.querySelectorAll('#vast-ad-overlay, .vast-ad-overlay').forEach(overlay => {
+            if (!overlay || (overlay.style && overlay.style.display === 'none')) return;
+            if (overlay.classList && overlay.classList.contains('vast-fade-out')) return;
+            if (!isElementVisible(overlay)) return;
+
+            if (typeof window.closeVastAndPlay === 'function') {
+                try {
+                    window.closeVastAndPlay();
+                    clicked = true;
+                    return;
+                } catch (e) { }
+            }
+
+            const skipBox = overlay.querySelector
+                ? overlay.querySelector('#vast-skip-box, .vast-skip-box, [onclick*="skip" i]')
+                : null;
+            if (skipBox && !seen.has(skipBox) && isElementVisible(skipBox)) {
+                try {
+                    if (typeof window.vastCountdown === 'number' && window.vastCountdown > 0) {
+                        window.vastCountdown = 0;
+                    }
+                } catch (e) { }
+                seen.add(skipBox);
+                if (clickControl(skipBox)) clicked = true;
+            }
+        });
+
+        if (allowExplicitSkip) {
             const explicitRes = clickExplicitAdSkipControls(false, false, seen);
             if (explicitRes.clicked) clicked = true;
         }
@@ -1740,6 +1769,14 @@
         return typeof document.getElementsByTagName === 'function'
             ? document.getElementsByTagName('iframe').length > 0
             : !!document.querySelector('iframe');
+    }
+
+    function isSubframe() {
+        try {
+            return Boolean(window.top && window.self !== window.top);
+        } catch (e) {
+            return true;
+        }
     }
 
     function checkAndBypassAds() {
@@ -1769,7 +1806,7 @@
             if (shouldScanDom) {
                 hideAdLinks();
                 // --- 0.3 Dismiss pre-video ad interstitials and banner close controls ---
-                acted = bypassPreVideoAdInterstitials(clickedThisTick, !hasVideo && hasIframeElements());
+                acted = bypassPreVideoAdInterstitials(clickedThisTick, !hasVideo && (hasIframeElements() || isSubframe()));
             }
 
             // Skip overlay removal and player button clicking when this document has no <video>

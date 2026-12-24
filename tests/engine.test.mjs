@@ -473,6 +473,7 @@ function loadScriptInSandbox(scriptPath, initialChildren = [], href = 'https://w
   };
   windowObj.window = windowObj;
   windowObj.self = windowObj;
+  windowObj.top = windowObj;
 
   vm.runInNewContext(code, windowObj, { filename: scriptPath });
 
@@ -1669,6 +1670,74 @@ for (const target of TARGETS) {
       { url: 'https://media.example/fp-thumbs.vtt' },
       'fluidPlayer rollover metadata must be preserved'
     );
+  });
+
+  test(`[${target.name}] pre-video VAST overlay gate bypass and embedded subframe skip controls`, () => {
+    // 1. Hidden #vast-ad-overlay before Play is clicked must not trigger bypass
+    const hiddenSkipBox = new Element(
+      'div',
+      { id: 'vast-skip-box', class: 'vast-skip-box ready', onclick: 'handleSkipClick(event)' },
+      [new Element('span', { class: 'vast-skip-active' }, ['ข้ามโฆษณา'])]
+    );
+    const hiddenOverlay = new Element('div', { id: 'vast-ad-overlay', class: 'vast-ad-overlay' }, [hiddenSkipBox]);
+    hiddenOverlay.style.display = 'none';
+    const envHidden = loadScriptInSandbox(target.filePath, [hiddenOverlay], 'https://player.example/embed/1');
+    let hiddenCalls = 0;
+    envHidden.window.closeVastAndPlay = () => {
+      hiddenCalls += 1;
+      hiddenOverlay.classList.add('vast-fade-out');
+    };
+    envHidden.runTick();
+    assert.equal(hiddenCalls, 0, 'hidden #vast-ad-overlay must not invoke closeVastAndPlay');
+    assert.equal(hiddenSkipBox.clickCount, 0, 'hidden #vast-ad-overlay skip box must not be clicked');
+
+    // 2. Visible #vast-ad-overlay with closeVastAndPlay skips immediately (0 <video>, 0 <iframe>)
+    const visibleSkipBox = new Element(
+      'div',
+      { id: 'vast-skip-box', class: 'vast-skip-box ready', onclick: 'handleSkipClick(event)' },
+      [new Element('span', { class: 'vast-skip-active' }, ['ข้ามโฆษณา'])]
+    );
+    const visibleOverlay = new Element('div', { id: 'vast-ad-overlay', class: 'vast-ad-overlay' }, [visibleSkipBox]);
+    visibleOverlay.style.display = 'flex';
+    const envClose = loadScriptInSandbox(target.filePath, [visibleOverlay], 'https://player.example/embed/2');
+    let closeCalls = 0;
+    envClose.window.closeVastAndPlay = () => {
+      closeCalls += 1;
+      visibleOverlay.classList.add('vast-fade-out');
+    };
+    envClose.runTick();
+    envClose.runTick();
+    assert.equal(closeCalls, 1, 'visible #vast-ad-overlay should call closeVastAndPlay once and stop after fade-out');
+
+    // 3. Fallback without closeVastAndPlay zeroes vastCountdown and clicks #vast-skip-box
+    const fallbackSkipBox = new Element(
+      'div',
+      { id: 'vast-skip-box', class: 'vast-skip-box ready', onclick: 'handleSkipClick(event)' },
+      [new Element('span', { class: 'vast-skip-active' }, ['ข้ามโฆษณา'])]
+    );
+    const fallbackOverlay = new Element('div', { id: 'vast-ad-overlay', class: 'vast-ad-overlay' }, [fallbackSkipBox]);
+    fallbackOverlay.style.display = 'flex';
+    const envFallback = loadScriptInSandbox(target.filePath, [fallbackOverlay], 'https://player.example/embed/3');
+    envFallback.window.vastCountdown = 3;
+    envFallback.runTick();
+    assert.equal(envFallback.window.vastCountdown, 0, 'vastCountdown must be zeroed in fallback mode');
+    assert.equal(fallbackSkipBox.clickCount, 1, '#vast-skip-box must be clicked directly in fallback mode');
+
+    // 4. Generic embedded subframe (self !== top) clicks [onclick] skip wrapper even with no <video> or <iframe>
+    const subSpan = new Element('span', {}, ['ข้ามโฆษณา']);
+    const subSkip = new Element('div', { class: 'custom-skip', onclick: 'doSkip()' }, [subSpan]);
+    const envSubframe = loadScriptInSandbox(target.filePath, [subSkip], 'https://player.example/embed/4');
+    envSubframe.window.top = {};
+    envSubframe.runTick();
+    assert.equal(subSkip.clickCount, 1, 'subframe must click [onclick] skip wrapper even without <video>');
+    assert.equal(subSpan.clickCount, 0, 'subframe must click the [onclick] wrapper instead of inner span');
+
+    // Same DOM on a top-level document (self === top) must remain untouched
+    const topSpan = new Element('span', {}, ['ข้ามโฆษณา']);
+    const topSkip = new Element('div', { class: 'custom-skip', onclick: 'doSkip()' }, [topSpan]);
+    const envTop = loadScriptInSandbox(target.filePath, [topSkip], 'https://normal.example/article/1');
+    envTop.runTick();
+    assert.equal(topSkip.clickCount, 0, 'top-level page without <video> or <iframe> must not click custom skip');
   });
 }
 
