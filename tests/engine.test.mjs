@@ -10,6 +10,15 @@ import { fileURLToPath } from 'node:url';
 import { buildUserscript } from '../scripts/sync-userscript.mjs';
 import { packageArtifacts } from '../scripts/package-extension.mjs';
 import { extractHighlights, classifyCommits, buildReleaseBody } from '../scripts/release-notes.mjs';
+import {
+  normalizeSiteEntry,
+  extractInspectableHost,
+  entryToMatchPatterns,
+  buildExcludeMatches,
+  isHostExcluded,
+  addExcludedEntry,
+  removeExcludedEntry,
+} from '../extension/exclude-utils.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, '..');
@@ -578,10 +587,14 @@ test('manifest, package.json, userscript version parity and sync', () => {
   for (const iconPath of Object.values(manifest.icons)) {
     assert.ok(fs.existsSync(path.join(rootDir, 'extension', iconPath)), `missing icon ${iconPath}`);
   }
-  for (const cs of manifest.content_scripts) {
-    for (const f of [...(cs.css || []), ...(cs.js || [])]) {
-      assert.ok(fs.existsSync(path.join(rootDir, 'extension', f)), `missing content script asset ${f}`);
-    }
+  assert.deepEqual(manifest.permissions, ['storage', 'scripting', 'activeTab']);
+  assert.deepEqual(manifest.host_permissions, ['<all_urls>']);
+  assert.equal(manifest.background.service_worker, 'background.js');
+  assert.equal(manifest.background.type, 'module');
+  assert.equal(manifest.action.default_popup, 'popup.html');
+  assert.equal(manifest.content_scripts, undefined, 'static content_scripts must be replaced by dynamic registration');
+  for (const extFile of ['styles.css', 'content.js', 'background.js', 'exclude-utils.js', 'popup.html', 'popup.css', 'popup.js']) {
+    assert.ok(fs.existsSync(path.join(rootDir, 'extension', extFile)), `missing extension/${extFile}`);
   }
 
   assert.equal(userscript, buildUserscript(), 'userscript is out of sync with extension/');
@@ -1839,7 +1852,277 @@ for (const target of TARGETS) {
     assert.equal(bannerBottom.style.display, 'none', '.watch-bnn bottom banner (funky99.biz) must collapse');
     assert.equal(mainPlayer.style.display, '', '#mpPlayer container must stay visible');
   });
+
+  test(`[${target.name}] Issue #3: strict visibility, skip-control guards, and YouTube .ad-showing scoping`, () => {
+    // 1. Non-YouTube page: zero-size rect, visibility:hidden, opacity:0, hyphenated #skip-navigation, Thai nav skip, non-interactive span must not be clicked
+    const video = new Element('video', { src: 'https://media.example/main.mp4', duration: 600 });
+    const zeroRectSkip = new Element('button', { class: 'skip-btn', offsetWidth: 0, offsetHeight: 0 }, ['Skip']);
+    zeroRectSkip.getClientRects = () => [{ width: 0, height: 0 }];
+    const hiddenVisSkip = new Element('button', { class: 'skip-btn', style: { visibility: 'hidden' } }, ['Skip']);
+    const zeroOpacitySkip = new Element('button', { class: 'skip-btn', style: { opacity: '0' } }, ['Skip']);
+    const hyphenNavSkip = new Element('div', { id: 'skip-navigation', role: 'button' }, ['Skip']);
+    const thaiNavSkip = new Element('button', {}, ['ข้ามการนำทาง']);
+    const thaiIntroSkip = new Element('button', {}, ['ข้ามบทนำ']);
+    const nonInteractiveSpan = new Element('span', { title: "Don't skip this" }, ['Info']);
+    const realSkip = new Element('button', { class: 'btn-skip' }, ['Skip Ad']);
+
+    const env = loadScriptInSandbox(
+      target.filePath,
+      [video, zeroRectSkip, hiddenVisSkip, zeroOpacitySkip, hyphenNavSkip, thaiNavSkip, thaiIntroSkip, nonInteractiveSpan, realSkip],
+      'https://stream.example/watch/issue3'
+    );
+    env.window.getComputedStyle = (el) => ({
+      display: el.style.display || 'block',
+      visibility: el.style.visibility || 'visible',
+      opacity: el.style.opacity || '1',
+    });
+
+    env.runTick();
+    env.runTick();
+    env.runTick();
+
+    assert.equal(zeroRectSkip.clickCount, 0, '0x0 rect skip button must not be clicked');
+    assert.equal(hiddenVisSkip.clickCount, 0, 'visibility:hidden skip button must not be clicked');
+    assert.equal(zeroOpacitySkip.clickCount, 0, 'opacity:0 skip button must not be clicked');
+    assert.equal(hyphenNavSkip.clickCount, 0, '#skip-navigation must not be clicked');
+    assert.equal(thaiNavSkip.clickCount, 0, 'Thai ข้ามการนำทาง must not be clicked');
+    assert.equal(thaiIntroSkip.clickCount, 0, 'Thai ข้ามบทนำ must not be clicked');
+    assert.equal(nonInteractiveSpan.clickCount, 0, 'non-interactive span with skip title must not be clicked');
+    assert.ok(realSkip.clickCount >= 1, 'visible Skip Ad button must still be clicked');
+
+    // 2. YouTube without .ad-showing: ad-created container, short video, settings menu, skip-navigation, and links untouched
+    const ytMainVideo = new Element('video', { src: 'blob:https://www.youtube.com/main', duration: 45, currentTime: 3 });
+    const ytSkipNav = new Element('button', { id: 'skip-navigation' }, ['Skip']);
+    const ytSettingsBtn = new Element('button', { class: 'ytp-settings-button', 'aria-label': 'Settings' }, ['Settings']);
+    const ytHiddenAdSkip = new Element('button', { class: 'ytp-skip-ad-button', style: { display: 'none' } }, ['Skip']);
+    const ytPlayer = new Element('div', { id: 'movie_player', class: 'html5-video-player ad-created' }, [ytMainVideo, ytSettingsBtn, ytHiddenAdSkip]);
+    const ytAdLink = new AnchorElement('a', { href: 'https://ufabet.com/promo' }, ['Link']);
+
+    const envYt = loadScriptInSandbox(
+      target.filePath,
+      [ytSkipNav, ytPlayer, ytAdLink],
+      'https://www.youtube.com/watch?v=aqz-KE-bpKQ'
+    );
+    envYt.runTick();
+    envYt.runTick();
+    envYt.runTick();
+
+    assert.equal(ytMainVideo.muted, false, 'YouTube short video without .ad-showing must not be muted');
+    assert.equal(ytMainVideo.playbackRate, 1, 'YouTube short video without .ad-showing must not be sped up');
+    assert.equal(ytSkipNav.clickCount, 0, 'YouTube #skip-navigation must not be clicked');
+    assert.equal(ytSettingsBtn.clickCount, 0, 'YouTube settings button must not be clicked');
+    assert.equal(ytHiddenAdSkip.clickCount, 0, 'hidden YouTube skip button must not be clicked');
+    assert.equal(ytAdLink.style.display, '', 'YouTube non-.ad-showing tick must skip DOM link scans');
+
+    // 3. YouTube WITH .ad-showing: clicks visible .ytp-skip-ad-button and fast-forwards ad video
+    ytPlayer.classList.add('ad-showing');
+    ytHiddenAdSkip.style.setProperty('display', 'block');
+    envYt.runTick();
+
+    assert.equal(ytHiddenAdSkip.clickCount, 1, 'visible YouTube .ytp-skip-ad-button must be clicked during .ad-showing');
+    assert.equal(ytMainVideo.muted, true, 'YouTube ad video must be muted during .ad-showing');
+    assert.equal(ytMainVideo.playbackRate, 16, 'YouTube ad video must fast-forward during .ad-showing');
+    assert.equal(ytMainVideo.currentTime, 45, 'YouTube ad video must seek to end during .ad-showing');
+  });
+
+  test(`[${target.name}] Issue #4: today.line.me, same-origin links, and LINE promo context rules`, () => {
+    // 1. LINE TODAY digest page keeps all relative/LINE subdomain links visible and clickable
+    const relArticle = new AnchorElement('a', { href: '/th/v3/article/123' }, ['News Title']);
+    const absToday = new AnchorElement('a', { href: 'https://today.line.me/th/v3/tab/horoscope' }, ['Horoscope']);
+    const liffLink = new AnchorElement('a', { href: 'https://liff.line.me/123456' }, ['LIFF']);
+    const storeLink = new AnchorElement('a', { href: 'https://store.line.me/stickers' }, ['Stickers']);
+
+    const envLine = loadScriptInSandbox(
+      target.filePath,
+      [relArticle, absToday, liffLink, storeLink],
+      'https://today.line.me/th/v3/oa/linetodayth/digest/test'
+    );
+    envLine.runTick();
+
+    for (const [label, link] of [['relative', relArticle], ['today.line.me', absToday], ['liff.line.me', liffLink], ['store.line.me', storeLink]]) {
+      assert.equal(link.style.display, '', `${label} link must remain visible`);
+      const ev = envLine.dispatchClick(link);
+      assert.equal(ev.defaultPrevented, false, `${label} link click must not be prevented`);
+    }
+
+    // 2. Normal site keeps text-based LINE contact links visible and clickable
+    const contactLinEe = new AnchorElement('a', { href: 'https://lin.ee/shop123' }, ['ติดต่อ LINE']);
+    const contactLineMe = new AnchorElement('a', { href: 'https://line.me/R/ti/p/@shop' }, ['แอดไลน์']);
+    const envShop = loadScriptInSandbox(
+      target.filePath,
+      [contactLinEe, contactLineMe],
+      'https://shop.example/'
+    );
+    envShop.runTick();
+
+    assert.equal(contactLinEe.style.display, '', 'text contact lin.ee link must stay visible');
+    assert.equal(contactLineMe.style.display, '', 'text contact line.me/R/ti/p link must stay visible');
+    assert.equal(envShop.dispatchClick(contactLinEe).defaultPrevented, false);
+    assert.equal(envShop.dispatchClick(contactLineMe).defaultPrevented, false);
+
+    // 3. Streaming site hides image-only and banner-wrapped LINE promo links and blocks promo popups
+    const imgBannerLinEe = new AnchorElement('a', { href: 'https://lin.ee/promo' }, [new Element('img', { src: 'https://cdn.example/b.gif' })]);
+    const watchBnnPromo = new Element('div', { class: 'watch-bnn' }, [
+      new AnchorElement('a', { href: 'https://line.me/R/ti/p/@bet' }, ['Join']),
+    ]);
+    const envStream = loadScriptInSandbox(
+      target.filePath,
+      [imgBannerLinEe, watchBnnPromo],
+      'https://stream.example/watch/1'
+    );
+    envStream.runTick();
+
+    assert.equal(imgBannerLinEe.style.display, 'none', 'image-only lin.ee banner must be hidden');
+    assert.equal(watchBnnPromo.style.display, 'none', '.watch-bnn line.me/R/ti/p promo must collapse');
+    assert.equal(envStream.window.open('https://lin.ee/promo123'), null, 'lin.ee popup must be blocked');
+    assert.equal(envStream.window.open('https://line.me/R/ti/p/@bet'), null, 'line.me/R/ti/p popup must be blocked');
+
+    // 4. Same-origin internal link on a site matching a blocked host label stays visible
+    const sameOriginLink = new AnchorElement('a', { href: 'https://dooball168.example/news/1' }, ['News']);
+    const envSameOrigin = loadScriptInSandbox(
+      target.filePath,
+      [sameOriginLink],
+      'https://dooball168.example/'
+    );
+    envSameOrigin.runTick();
+    assert.equal(sameOriginLink.style.display, '', 'same-origin link must not be hidden');
+  });
 }
+
+test('exclude-utils normalizes hosts, builds match patterns, and toggles entries', () => {
+  assert.equal(normalizeSiteEntry('  HTTPS://Today.Line.ME:443/th/v3/tab?x=1  '), 'today.line.me');
+  assert.equal(normalizeSiteEntry('*.LINE.me/'), '*.line.me');
+  assert.equal(normalizeSiteEntry('localhost:3000'), 'localhost');
+  assert.equal(normalizeSiteEntry('127.0.0.1:8080/app'), '127.0.0.1');
+  assert.equal(normalizeSiteEntry('chrome://extensions'), null);
+  assert.equal(normalizeSiteEntry('about:blank'), null);
+  assert.equal(normalizeSiteEntry('*'), null);
+  assert.equal(normalizeSiteEntry('*.'), null);
+  assert.equal(normalizeSiteEntry('bad host.com'), null);
+  assert.equal(normalizeSiteEntry('*.127.0.0.1'), null);
+
+  assert.equal(extractInspectableHost('https://today.line.me/th/v3/tab'), 'today.line.me');
+  assert.equal(extractInspectableHost('http://localhost:5173/'), 'localhost');
+  assert.equal(extractInspectableHost('chrome://extensions'), null);
+  assert.equal(extractInspectableHost('edge://settings'), null);
+  assert.equal(extractInspectableHost('file:///tmp/test.html'), null);
+
+  assert.deepEqual(entryToMatchPatterns('today.line.me'), ['*://today.line.me/*']);
+  assert.deepEqual(entryToMatchPatterns('*.line.me'), ['*://*.line.me/*']);
+  assert.deepEqual(
+    buildExcludeMatches(['https://Today.Line.ME/', 'today.line.me', '*.example.com', 'chrome://settings']),
+    ['*://*.example.com/*', '*://today.line.me/*']
+  );
+
+  assert.equal(isHostExcluded('today.line.me', ['today.line.me']), 'today.line.me');
+  assert.equal(isHostExcluded('news.example.com', ['*.example.com']), '*.example.com');
+  assert.equal(isHostExcluded('example.com', ['*.example.com']), '*.example.com');
+  assert.equal(isHostExcluded('other.com', ['*.example.com', 'today.line.me']), null);
+
+  const added = addExcludedEntry([], 'https://today.line.me/news');
+  assert.equal(added.ok, true);
+  assert.equal(added.entry, 'today.line.me');
+  assert.deepEqual(added.entries, ['today.line.me']);
+
+  const dup = addExcludedEntry(added.entries, 'TODAY.LINE.ME');
+  assert.equal(dup.ok, false);
+  assert.equal(dup.reason, 'duplicate');
+
+  const invalid = addExcludedEntry(added.entries, 'chrome://extensions');
+  assert.equal(invalid.ok, false);
+  assert.equal(invalid.reason, 'invalid');
+
+  assert.deepEqual(removeExcludedEntry(['today.line.me', '*.example.com'], 'today.line.me'), ['*.example.com']);
+});
+
+test('userscript built-in localStorage exclude skips hooks and supports Alt+Shift+E toggle', async () => {
+  const code = fs.readFileSync(userscriptPath, 'utf8');
+  const storageMap = new Map();
+  const fakeStorage = {
+    getItem: (k) => (storageMap.has(k) ? storageMap.get(k) : null),
+    setItem: (k, v) => { storageMap.set(k, String(v)); },
+    removeItem: (k) => { storageMap.delete(k); },
+  };
+
+  function runUserscriptWithStorage(initialChildren = []) {
+    const htmlEl = new Element('html');
+    const headEl = new Element('head');
+    const bodyEl = new Element('body');
+    htmlEl.appendChild(headEl);
+    htmlEl.appendChild(bodyEl);
+    initialChildren.forEach((child) => bodyEl.appendChild(child));
+
+    const keyListeners = [];
+    const doc = {
+      readyState: 'complete',
+      hidden: false,
+      documentElement: htmlEl,
+      head: headEl,
+      body: bodyEl,
+      createElement: (tag) => (String(tag).toLowerCase() === 'a' ? new AnchorElement('a') : new Element(tag)),
+      getElementById: (id) => htmlEl.querySelector(`#${id}`),
+      getElementsByTagName: (tag) => htmlEl.querySelectorAll(tag),
+      querySelector: (sel) => htmlEl.querySelector(sel),
+      querySelectorAll: (sel) => htmlEl.querySelectorAll(sel),
+      addEventListener: (type, fn) => {
+        if (type === 'keydown') keyListeners.push(fn);
+      },
+    };
+
+    let reloads = 0;
+    const origFetch = async () => new FakeResponse('REAL_FETCH', { status: 200 });
+    const win = {
+      document: doc,
+      localStorage: fakeStorage,
+      location: Object.assign(new URL('https://news.example.com/article/1'), { reload: () => { reloads += 1; } }),
+      fetch: origFetch,
+      Response: FakeResponse,
+      Headers,
+      URL,
+      Event: class FakeEvent { constructor(type) { this.type = type; } },
+      setInterval: () => 1,
+      setTimeout: (fn) => { fn(); return 1; },
+      clearTimeout: () => {},
+      console: { log: () => {}, warn: () => {}, error: () => {} },
+    };
+    win.window = win;
+    win.self = win;
+    win.top = win;
+    vm.runInNewContext(code, win, { filename: userscriptPath });
+    return {
+      win,
+      doc,
+      headEl,
+      origFetch,
+      getReloads: () => reloads,
+      pressShortcut: () => {
+        const ev = { altKey: true, shiftKey: true, ctrlKey: false, metaKey: false, code: 'KeyE', key: 'E', target: bodyEl, preventDefault() {} };
+        keyListeners.forEach((fn) => fn(ev));
+      },
+    };
+  }
+
+  // First load (enabled): exposes API and marks excluded cleanly without reload
+  const first = runUserscriptWithStorage();
+  assert.ok(first.doc.getElementById('universal-ad-skipper-style'), 'style should be injected when enabled');
+  assert.equal(first.win.__universalAdSkipper.isExcluded(), false);
+  first.win.__universalAdSkipper.exclude(false);
+  assert.equal(storageMap.get('__universalAdSkipperExcluded'), '1');
+  assert.equal(first.doc.getElementById('universal-ad-skipper-style'), null, 'exclude() should remove injected style');
+
+  // Reload while excluded: no style injected, fetch untouched, ad link untouched, API + shortcut still available
+  const adLink = new AnchorElement('a', { href: 'https://ufabet.com/banner' }, ['Ad']);
+  const second = runUserscriptWithStorage([adLink]);
+  assert.equal(second.doc.getElementById('universal-ad-skipper-style'), null, 'excluded origin must skip style injection');
+  assert.equal(second.win.fetch, second.origFetch, 'excluded origin must not wrap fetch');
+  assert.equal(adLink.style.display, '', 'excluded origin must not hide links');
+  assert.equal(second.win.__universalAdSkipper.isExcluded(), true);
+
+  // Alt+Shift+E toggles exclusion off and triggers reload
+  second.pressShortcut();
+  assert.equal(storageMap.has('__universalAdSkipperExcluded'), false, 'Alt+Shift+E must re-enable excluded origin');
+  assert.equal(second.getReloads(), 1, 'Alt+Shift+E must trigger page reload');
+});
 
 test('userscript targets unsafeWindow when distinct from sandbox window', async () => {
   const code = fs.readFileSync(userscriptPath, 'utf8');
@@ -1958,6 +2241,8 @@ test('interactive install wizard site assets and semantic structure', () => {
   assert.ok(!html.includes('SHA256SUMS.txt'), 'site/index.html must not mention SHA256SUMS.txt');
   assert.ok(!js.includes('SHA256SUMS.txt'), 'site/app.js must not mention SHA256SUMS.txt');
   assert.ok(html.includes(`v${manifest.version}`), 'site/index.html should display current version');
+  assert.ok(html.includes('id="exclude-guide"'), 'site/index.html must include #exclude-guide section');
+  assert.ok(js.includes('excludeCards') && js.includes('Alt + Shift + E'), 'site/app.js must include bilingual exclude guides');
   for (const plat of ['chrome', 'edge', 'firefox', 'android', 'ios']) {
     assert.ok(html.includes(`data-platform="${plat}"`), `missing platform button ${plat}`);
   }

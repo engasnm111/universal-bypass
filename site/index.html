@@ -33,6 +33,9 @@
       <button type="button" class="pill-control" id="theme-toggle" aria-pressed="true" aria-label="เปลี่ยนเป็นโหมดสว่าง">
         <span id="theme-label">สว่าง</span>
       </button>
+      <a class="pill-control" href="#exclude-guide" id="nav-exclude-link">
+        <span id="nav-exclude-label">ยกเว้นเว็บ</span>
+      </a>
       <a class="pill-control pill-link" href="https://github.com/engasnm111/universal-bypass" target="_blank" rel="noopener noreferrer">
         <span>GitHub</span>
       </a>
@@ -86,7 +89,7 @@
               <div class="card-kicker">Open Source</div>
               <div class="mini-meta-row">
                 <span>MIT</span>
-                <span id="orbit-version">v1.8.3</span>
+                <span id="orbit-version">v1.9.0</span>
                 <span>FREE</span>
               </div>
               <div class="card-title" data-i18n="card4Title">ฟรี โอเพนซอร์ส ตรวจสอบได้</div>
@@ -203,7 +206,7 @@
         <div class="wizard-header reveal-3d">
           <h2 id="wizard-heading">ตัวช่วยติดตั้งแบบกดตามทีละขั้น</h2>
           <p id="wizard-sub">เลือกอุปกรณ์และวิธีที่ต้องการ แล้วทำตามขั้นตอนทีละคลิกจนเสร็จ</p>
-          <p class="release-status is-ready" id="release-status" aria-live="polite">เวอร์ชันล่าสุด: v1.8.3 (พร้อมไฟล์ติดตั้งล่าสุด)</p>
+          <p class="release-status is-ready" id="release-status" aria-live="polite">เวอร์ชันล่าสุด: v1.9.0 (พร้อมไฟล์ติดตั้งล่าสุด)</p>
         </div>
 
         <div class="selector-block reveal-3d" style="--reveal-delay: 0.06s;">
@@ -284,6 +287,17 @@
             <button type="button" class="btn-primary" id="next-step">ขั้นถัดไป</button>
           </div>
         </div>
+      </div>
+    </section>
+
+    <section id="exclude-guide" class="exclude-section" aria-labelledby="exclude-heading">
+      <div class="container">
+        <div class="wizard-header reveal-3d">
+          <h2 id="exclude-heading">วิธียกเว้นเว็บไซต์ (Exclude Site)</h2>
+          <p id="exclude-sub">หากต้องการให้ข้ามการทำงานบนบางเว็บไซต์ สามารถเลือกวิธีที่ตรงกับเครื่องมือที่ใช้อยู่ด้านล่าง</p>
+        </div>
+
+        <div class="exclude-grid reveal-3d" style="--reveal-delay: 0.08s;" id="exclude-cards"></div>
       </div>
     </section>
 

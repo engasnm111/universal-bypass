@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Universal Video Ad Skipper &amp; Cleaner</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <div class="popup-shell">
+    <header class="popup-header">
+      <div class="brand">
+        <img src="icons/icon48.png" width="28" height="28" alt="" />
+        <div class="brand-copy">
+          <h1 class="brand-title">Universal Ad Skipper</h1>
+          <span class="brand-version" id="ext-version">v1.9.0</span>
+        </div>
+      </div>
+      <button type="button" class="lang-btn" id="lang-toggle" aria-label="Switch language">TH / EN</button>
+    </header>
+
+    <section class="card global-card">
+      <div class="global-copy">
+        <span class="card-title" id="global-label">การทำงานทั้งระบบ</span>
+        <span class="card-hint" id="global-status">เปิดใช้งานอยู่</span>
+      </div>
+      <button type="button" class="switch" id="global-toggle" role="switch" aria-checked="true" aria-labelledby="global-label">
+        <span class="switch-thumb" aria-hidden="true"></span>
+      </button>
+    </section>
+
+    <section class="card site-card">
+      <div class="site-head">
+        <div class="site-info">
+          <span class="card-kicker" id="site-kicker">เว็บไซต์ปัจจุบัน</span>
+          <span class="site-host" id="site-host">-</span>
+        </div>
+        <span class="status-badge" id="site-badge">ทำงานอยู่</span>
+      </div>
+      <p class="site-note" id="site-note" hidden></p>
+      <button type="button" class="btn-primary" id="toggle-site-btn">ยกเว้นเว็บไซต์นี้</button>
+    </section>
+
+    <section class="card list-card">
+      <div class="list-head">
+        <h2 class="card-title" id="exclude-heading">รายการเว็บที่ยกเว้น</h2>
+        <button type="button" class="link-btn" id="clear-all-btn" hidden>ล้างทั้งหมด</button>
+      </div>
+
+      <form class="add-form" id="add-form" novalidate>
+        <input
+          type="text"
+          class="host-input"
+          id="host-input"
+          placeholder="example.com หรือ *.example.com"
+          autocomplete="off"
+          spellcheck="false"
+        />
+        <button type="submit" class="btn-secondary" id="add-btn">เพิ่ม</button>
+      </form>
+      <p class="error-text" id="input-error" role="alert" hidden></p>
+
+      <ul class="exclude-list" id="exclude-list"></ul>
+      <p class="empty-text" id="empty-text">ยังไม่มีเว็บที่ถูกยกเว้น</p>
+    </section>
+
+    <footer class="popup-footer">
+      <a href="https://engasnm111.github.io/universal-bypass/#exclude-guide" target="_blank" rel="noopener noreferrer" id="guide-link">วิธีใช้งาน</a>
+      <a href="https://github.com/engasnm111/universal-bypass/issues" target="_blank" rel="noopener noreferrer" id="issue-link">แจ้งปัญหา</a>
+    </footer>
+  </div>
+  <script type="module" src="popup.js"></script>
+</body>
+</html>

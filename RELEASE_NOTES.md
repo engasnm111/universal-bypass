@@ -4,6 +4,13 @@ Curated, version-specific release highlights are maintained in this file. Every 
 
 Keep entries factual and omit specific third-party streaming website domains or URLs.
 
+### What's new in v1.9.0
+
+- **Safer video-player UI handling and strict skip-control checks.** Scope major video-player automation strictly to active ad playback (`.ad-showing`), require real visible layout and computed visibility in `isElementVisible()`, restrict icon-only skip scanning to interactive controls, ignore `ad-created` container tokens and hyphenated/Thai accessibility skip labels, and tighten bare skip-text matching so settings menus and normal playback are never disturbed.
+- **Same-origin link protection and context-aware promo-link filtering.** Never hide or block same-origin links in `hideAdLinks()` or click/popup guards, stop matching unrelated messaging subdomains, and only hide cross-origin messaging promo links inside ad/banner contexts (image-only banners, ad wrappers, or invisible clickjack overlays) while still blocking promo popups.
+- **Built-in Exclude Site & Global Pause controls.** Add a bilingual (TH/EN) MV3 extension toolbar popup backed by dynamic `chrome.scripting` `excludeMatches` and `chrome.storage.local` (1-click current-site toggle with auto-reload, exact/wildcard manual entries, global pause switch, and `OFF` toolbar badge), plus a `@grant none`-compatible userscript exclude toggle via `Alt+Shift+E` or `window.__universalAdSkipper` (`localStorage`) so iOS Safari and Firefox compatibility stay intact.
+- **Exclude Site guides on the Install Wizard and READMEs.** Add a dedicated `#exclude-guide` section to the interactive web wizard and step-by-step instructions in both English and Thai READMEs covering the Extension popup, Userscript shortcut, Tampermonkey, Stay for Safari, and Userscripts for Safari.
+
 ### What's new in v1.8.3
 
 - **Safari `unsafeWindow` / `@inject-into page` and late-injected JWPlayer fallback.** Target `unsafeWindow` when present and add `@inject-into page` in the generated userscript for Safari userscript managers, detect `.jw-flag-ads` ad containers and `.jw-skip` controls, and invoke `jwplayer().skipAd()` when a pre-roll ad is already active.

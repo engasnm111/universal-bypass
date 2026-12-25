@@ -15,7 +15,7 @@
   const IOS_STAY_URL = 'https://apps.apple.com/app/id1591620171';
   const IOS_USERSCRIPTS_URL = 'https://apps.apple.com/app/id1463298887';
   const IOS_TAMPERMONKEY_URL = 'https://apps.apple.com/app/id6738342400';
-  const FALLBACK_VERSION = 'v1.8.3';
+  const FALLBACK_VERSION = 'v1.9.0';
   const FALLBACK_ZIP_URL = `${REPO_URL}/releases/download/${FALLBACK_VERSION}/universal-bypass-extension-${FALLBACK_VERSION}.zip`;
 
   const I18N = {
@@ -24,6 +24,7 @@
       title: 'Universal Video Ad Skipper & Cleaner - ตัวช่วยติดตั้งแบบทีละขั้น',
       skipLink: 'ข้ามไปยังขั้นตอนติดตั้ง',
       navAria: 'ตัวควบคุมหลัก',
+      navExcludeLabel: 'ยกเว้นเว็บ',
       langToggleAria: 'Switch language to English',
       themeToDark: 'มืด',
       themeToLight: 'สว่าง',
@@ -101,15 +102,68 @@
       linkIssues: 'แจ้งเว็บที่ยังมีโฆษณา / เปิด Issue',
       readmeHref: `${REPO_URL}/blob/main/README.th.md`,
       doneHeading: 'พร้อมใช้งานแล้ว',
-      doneBody: 'เปิดหรือรีเฟรชหน้าเว็บดูหนัง อนิเมะ หรือวิดีโอที่ต้องการได้ทันที ไม่ต้องกดตั้งค่าหรือกดไอคอนส่วนขยายใดๆ เพิ่ม',
-      doneNote: 'หากพบเว็บที่โฆษณายังไม่ถูกข้าม สามารถส่งลิงก์แจ้งปัญหาได้ที่ GitHub Issues',
+      doneBody: 'เปิดหรือรีเฟรชหน้าเว็บดูหนัง อนิเมะ หรือวิดีโอที่ต้องการได้ทันที หากต้องการยกเว้นบางเว็บไซต์ สามารถคลิกไอคอนส่วนขยายบนแถบเครื่องมือหรือกด Alt+Shift+E (สำหรับ Userscript) ได้ตลอดเวลา',
+      doneNote: 'หากพบเว็บที่โฆษณายังไม่ถูกข้าม หรือเว็บที่ทำงานผิดปกติ สามารถส่งลิงก์แจ้งปัญหาได้ที่ GitHub Issues',
       doneCta: 'แจ้งปัญหาหรือเสนอปรับปรุง',
+      excludeHeading: 'วิธียกเว้นเว็บไซต์ (Exclude Site)',
+      excludeSub: 'หากต้องการข้ามการทำงานบนบางเว็บไซต์ สามารถตั้งค่าได้ครบทั้ง Extension, Userscript, Tampermonkey และแอปบน Safari',
+      excludeCards: [
+        {
+          badge: 'Extension',
+          title: 'Extension Popup (Chrome / Edge / Brave / Opera / Android)',
+          steps: [
+            'คลิกไอคอน Universal Ad Skipper บนแถบเครื่องมือ (ปักหมุดไว้เพื่อให้กดง่าย)',
+            'กดปุ่ม "ยกเว้นเว็บไซต์นี้" เพื่อข้ามโดเมนปัจจุบันทันที ระบบจะรีโหลดหน้าให้อัตโนมัติ',
+            'พิมพ์เพิ่มโดเมนเองในช่องด้านล่างได้ เช่น example.com หรือ *.example.com (ครอบคลุมทุก subdomain)',
+            'สลับสวิตช์ "การทำงานทั้งระบบ" ด้านบนหากต้องการหยุดชั่วคราวทุกเว็บไซต์ (ไอคอนจะแสดงป้าย OFF)',
+          ],
+        },
+        {
+          badge: 'Userscript',
+          title: 'คีย์ลัดในตัว Userscript (คอมพิวเตอร์)',
+          steps: [
+            'เปิดหน้าเว็บที่ต้องการยกเว้น แล้วกดคีย์ลัด Alt + Shift + E บนคีย์บอร์ด',
+            'ระบบจะบันทึกสถานะลง localStorage ของเว็บนั้น แสดงข้อความยืนยัน และรีโหลดหน้าให้อัตโนมัติ',
+            'กด Alt + Shift + E ซ้ำเมื่อต้องการเปิดใช้งานกลับคืน (ใช้ได้โดยไม่ต้องแก้โค้ด)',
+            'หรือเปิด DevTools Console แล้วรัน __universalAdSkipper.toggle() / .exclude() / .include()',
+          ],
+        },
+        {
+          badge: 'Tampermonkey',
+          title: 'Tampermonkey (คอมพิวเตอร์ / Android / iOS)',
+          steps: [
+            'คลิกไอคอน Tampermonkey แล้วปิดสวิตช์สคริปต์ Universal Video Ad Skipper & Cleaner บนเว็บนั้น',
+            'หรือเปิด Dashboard ของ Tampermonkey → เลือกสคริปต์ → แท็บ Settings',
+            'เลื่อนลงไปที่หัวข้อ Includes/Excludes → User excludes แล้วกด Add...',
+            'ใส่รูปแบบ URL เช่น *://example.com/* หรือ *://*.example.com/* แล้วกด Save',
+          ],
+        },
+        {
+          badge: 'iOS Safari',
+          title: 'Stay for Safari (iOS / iPadOS)',
+          steps: [
+            'เปิดหน้าเว็บที่ต้องการยกเว้นใน Safari แล้วแตะปุ่มส่วนขยาย (Aa หรือไอคอนจิ๊กซอว์) ในแถบที่อยู่',
+            'เลือก Stay แล้วปิดสวิตช์สคริปต์สำหรับเว็บไซต์นั้น',
+            'หรือเปิดแอป Stay → เลือกสคริปต์นี้ → เพิ่ม *://example.com/* ในช่อง Exclude / Match rules แล้วบันทึก',
+          ],
+        },
+        {
+          badge: 'iOS Safari',
+          title: 'Userscripts for Safari (iOS / iPadOS)',
+          steps: [
+            'เปิดไฟล์ video-ad-skipper.user.js ในแอป Userscripts หรือผ่านแอป Files',
+            'เพิ่มบรรทัด // @exclude      *://example.com/* ไว้เหนือบรรทัด // ==/UserScript== แล้วบันทึก',
+            'หรือแตะปุ่มส่วนขยายใน Safari → Userscripts เพื่อปิดสคริปต์เฉพาะเว็บไซต์ที่เปิดอยู่',
+          ],
+        },
+      ],
     },
     en: {
       htmlLang: 'en',
       title: 'Universal Video Ad Skipper & Cleaner - Quick Install Wizard',
       skipLink: 'Skip to install wizard',
       navAria: 'Primary controls',
+      navExcludeLabel: 'Exclude sites',
       langToggleAria: 'เปลี่ยนภาษาเป็นภาษาไทย',
       themeToDark: 'Dark',
       themeToLight: 'Light',
@@ -187,9 +241,61 @@
       linkIssues: 'Report a site / Open Issue',
       readmeHref: `${REPO_URL}/blob/main/README.md`,
       doneHeading: 'Ready to use',
-      doneBody: 'Open or refresh any video streaming page. No toolbar click or configuration is required.',
-      doneNote: 'If a site still shows pre-roll ads, open a GitHub Issue with the page link.',
+      doneBody: 'Open or refresh any video streaming page. To exclude a site later, click the extension toolbar icon or press Alt+Shift+E (Userscript).',
+      doneNote: 'If a site still shows pre-roll ads or behaves unexpectedly, open a GitHub Issue with the page link.',
       doneCta: 'Open GitHub Issues',
+      excludeHeading: 'Excluding sites (whitelist)',
+      excludeSub: 'Skip specific websites across the Extension popup, built-in Userscript shortcut, Tampermonkey, and Safari runners.',
+      excludeCards: [
+        {
+          badge: 'Extension',
+          title: 'Extension Popup (Chrome / Edge / Brave / Opera / Android)',
+          steps: [
+            'Click the Universal Ad Skipper toolbar icon (pin it for quick access).',
+            'Click "Exclude this site" to disable it on the current hostname and reload automatically.',
+            'Add custom hosts below such as example.com or *.example.com (covers all subdomains).',
+            'Use the top Global protection switch to pause across all sites (badge shows OFF).',
+          ],
+        },
+        {
+          badge: 'Userscript',
+          title: 'Built-in Userscript shortcut (Desktop)',
+          steps: [
+            'Open the site you want to skip and press Alt + Shift + E.',
+            'Exclusion is saved in that origin localStorage with a brief toast and automatic reload.',
+            'Press Alt + Shift + E again to re-enable immediately without editing the script.',
+            'Or run __universalAdSkipper.toggle(), .exclude(), or .include() in DevTools Console.',
+          ],
+        },
+        {
+          badge: 'Tampermonkey',
+          title: 'Tampermonkey (Desktop / Android / iOS)',
+          steps: [
+            'Click the Tampermonkey icon and toggle off Universal Video Ad Skipper & Cleaner for the current site.',
+            'Or open the Tampermonkey Dashboard → select the script → Settings tab.',
+            'Under Includes/Excludes → User excludes, click Add...',
+            'Enter a pattern like *://example.com/* or *://*.example.com/* and save.',
+          ],
+        },
+        {
+          badge: 'iOS Safari',
+          title: 'Stay for Safari (iOS / iPadOS)',
+          steps: [
+            'On the target site in Safari, tap the extensions button (Aa or puzzle icon) in the address bar.',
+            'Select Stay and disable the script for that site.',
+            'Or open the Stay app → open this script → add *://example.com/* to its Exclude rules and save.',
+          ],
+        },
+        {
+          badge: 'iOS Safari',
+          title: 'Userscripts for Safari (iOS / iPadOS)',
+          steps: [
+            'Open video-ad-skipper.user.js in the Userscripts editor or via the Files app.',
+            'Add // @exclude      *://example.com/* above // ==/UserScript== and save.',
+            'Alternatively, toggle off the extension for the current site from Safari extensions menu.',
+          ],
+        },
+      ],
     },
   };
 
@@ -881,6 +987,8 @@
     document.title = t.title;
     el('skip-link').textContent = t.skipLink;
     el('primary-nav').setAttribute('aria-label', t.navAria);
+    const navExcludeLabel = el('nav-exclude-label');
+    if (navExcludeLabel) navExcludeLabel.textContent = t.navExcludeLabel;
     el('lang-toggle').setAttribute('aria-label', t.langToggleAria);
     el('lang-label').textContent = state.lang === 'th' ? 'TH / EN' : 'EN / ไทย';
 
@@ -916,6 +1024,41 @@
 
     el('about-heading').textContent = t.aboutHeading;
     el('about-lead').textContent = t.aboutLead;
+    const excludeHeading = el('exclude-heading');
+    const excludeSub = el('exclude-sub');
+    const excludeCards = el('exclude-cards');
+    if (excludeHeading) excludeHeading.textContent = t.excludeHeading;
+    if (excludeSub) excludeSub.textContent = t.excludeSub;
+    if (excludeCards) {
+      excludeCards.innerHTML = '';
+      t.excludeCards.forEach((card) => {
+        const article = document.createElement('article');
+        article.className = 'exclude-card';
+
+        const head = document.createElement('div');
+        head.className = 'exclude-card-head';
+        const badge = document.createElement('span');
+        badge.className = 'exclude-badge';
+        badge.textContent = card.badge;
+        const h3 = document.createElement('h3');
+        h3.className = 'exclude-card-title';
+        h3.textContent = card.title;
+        head.appendChild(badge);
+        head.appendChild(h3);
+
+        const ol = document.createElement('ol');
+        ol.className = 'exclude-steps';
+        card.steps.forEach((stepText) => {
+          const li = document.createElement('li');
+          li.textContent = stepText;
+          ol.appendChild(li);
+        });
+
+        article.appendChild(head);
+        article.appendChild(ol);
+        excludeCards.appendChild(article);
+      });
+    }
     const fl = el('feature-list');
     fl.innerHTML = '';
     t.features.forEach((text) => {

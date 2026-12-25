@@ -1,28 +1,26 @@
 {
   "manifest_version": 3,
   "name": "Universal Video Ad Skipper & Cleaner",
-  "version": "1.8.3",
+  "version": "1.9.0",
   "description": "Auto-skip video ads, bypass anti-adblock walls, block ad-slot fragments and popups, and clean streaming player overlays.",
+  "permissions": ["storage", "scripting", "activeTab"],
+  "host_permissions": ["<all_urls>"],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "action": {
+    "default_title": "Universal Video Ad Skipper & Cleaner",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
   "icons": {
     "16": "icons/icon16.png",
     "48": "icons/icon48.png",
     "128": "icons/icon128.png"
-  },
-  "content_scripts": [
-    {
-      "matches": ["<all_urls>"],
-      "all_frames": true,
-      "match_about_blank": true,
-      "run_at": "document_start",
-      "css": ["styles.css"]
-    },
-    {
-      "matches": ["<all_urls>"],
-      "all_frames": true,
-      "match_about_blank": true,
-      "run_at": "document_start",
-      "world": "MAIN",
-      "js": ["content.js"]
-    }
-  ]
+  }
 }
