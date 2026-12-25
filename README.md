@@ -69,11 +69,45 @@
   2. Enable it in **Settings → Safari → Extensions → Tampermonkey** and allow all websites.
   3. Open [video-ad-skipper.user.js](https://github.com/engasnm111/universal-bypass/releases/latest/download/video-ad-skipper.user.js) in Safari and tap **Install** (auto-updates on new releases).
 
-**Usage:** No setup or toolbar icon click is needed. Open or refresh a video page and ads, banners, and popups are handled automatically.
+**Usage:** Open or refresh a video page and ads, banners, and popups are handled automatically. To exclude a specific site, click the extension toolbar icon or press `Alt+Shift+E` (Userscript).
+
+## Excluding Sites (Whitelist)
+
+You can skip specific websites using any of the methods below (online guide: [engasnm111.github.io/universal-bypass/#exclude-guide](https://engasnm111.github.io/universal-bypass/#exclude-guide)):
+
+### 1. Browser Extension Popup (Chrome / Edge / Brave / Opera / Android)
+
+1. Click the **Universal Video Ad Skipper & Cleaner** icon in the browser toolbar (pin it for quick access).
+2. Click **Exclude this site** to exclude the current hostname and reload the tab automatically.
+3. Add rules manually inside the popup (`example.com` for an exact host or `*.example.com` for a domain and all subdomains), remove individual items, or click **Clear all**.
+4. Toggle **Global protection** at the top of the popup to pause across all sites (the toolbar icon displays an `OFF` badge when paused or excluded).
+
+### 2. Userscript built-in shortcut (Desktop)
+
+- Press **`Alt + Shift + E`** on any page to exclude or re-enable that site origin (stored in `localStorage`) with a brief confirmation toast and automatic reload.
+- Or run `__universalAdSkipper.toggle()`, `__universalAdSkipper.exclude()`, `__universalAdSkipper.include()`, or `__universalAdSkipper.isExcluded()` in the DevTools Console.
+
+### 3. Tampermonkey (Desktop / Android / iOS)
+
+1. Click the Tampermonkey toolbar icon and toggle off **Universal Video Ad Skipper & Cleaner** on the current site.
+2. Or open **Dashboard → script → Settings → Includes/Excludes → User excludes**, click **Add...**, enter `*://example.com/*` (or `*://*.example.com/*`), and save.
+
+### 4. Stay for Safari (iOS / iPadOS)
+
+1. Open the target site in Safari, tap the extensions button (`Aa` or puzzle icon) in the address bar, select **Stay**, and turn off the script for that site.
+2. Or open the **Stay** app, select this script, and add `*://example.com/*` in its Exclude rules.
+
+### 5. Userscripts for Safari (iOS / iPadOS)
+
+1. Open `video-ad-skipper.user.js` in the **Userscripts** editor or via the **Files** app.
+2. Add `// @exclude      *://example.com/*` above `// ==/UserScript==` and save.
+3. Alternatively, disable the extension for the current site from Safari's extensions menu.
 
 ## Features
 
 - Skips pre-roll video ads immediately by stripping ad schedules, mocking VAST/VMAP responses, unlocking disabled countdown buttons, and fast-forwarding short ad clips.
+- Built-in **Exclude Site** and **Global pause** controls: MV3 toolbar popup backed by dynamic `chrome.scripting` `excludeMatches` in the extension, and a `@grant none`-compatible `Alt+Shift+E` / `localStorage` toggle in the userscript.
+- Scopes major video-player automation to active ad playback (`.ad-showing`), enforces strict visibility checks, and protects same-origin links and messaging subdomains.
 - Runs in the `MAIN` world across nested iframes (`all_frames: true` and `match_about_blank: true` in the extension) at `document_start`.
 - Bypasses pre-video banner interstitial modals and closes floating banner controls before the `<video>` element mounts.
 - Intercepts dynamic HTML ad-slot fragments (`/ads/player-*.html`), VAST/VMAP endpoints, JSON ad endpoints, and anti-adblock probe scripts with empty `200 OK` responses in both `fetch` and `XMLHttpRequest`.
@@ -129,7 +163,12 @@ universal-bypass/
 │   ├── logo.png
 │   └── favicon.png
 ├── extension/                       # Manifest V3 browser extension
-│   ├── manifest.json                # Extension manifest (all_frames, MAIN world)
+│   ├── manifest.json                # Extension manifest (permissions, background, popup)
+│   ├── background.js                # Dynamic content-script registration and OFF badge
+│   ├── exclude-utils.js             # Host normalization and exclude-match helpers
+│   ├── popup.html                   # Toolbar popup markup (TH/EN)
+│   ├── popup.css                    # Toolbar popup styles (dark/light)
+│   ├── popup.js                     # Global switch, current-site toggle, and exclude list
 │   ├── content.js                   # Core bypass, interception, and cleanup logic
 │   ├── styles.css                   # CSS hiding rules for ad overlays and banners
 │   └── icons/                       # Extension icons (16, 48, 128)

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Universal Video Ad Skipper & Cleaner
 // @namespace    https://github.com/engasnm111/universal-bypass
-// @version      1.8.3
+// @version      1.9.0
 // @description  Auto-skip video ads, bypass anti-adblock walls, block ad-slot fragments and popups, and clean streaming player overlays.
 // @author       engasnm111
 // @icon         https://raw.githubusercontent.com/engasnm111/universal-bypass/main/extension/icons/icon128.png
@@ -23,6 +23,110 @@
     (function (window) {
     if (window.__universalAdSkipperLoaded) return;
     window.__universalAdSkipperLoaded = true;
+
+    // ========================================================
+    // 0. PER-SITE EXCLUDE (localStorage + Alt+Shift+E + console API)
+    // ========================================================
+    const EXCLUDE_STORAGE_KEY = '__universalAdSkipperExcluded';
+
+    function readLocalExclude() {
+        try {
+            if (!window.localStorage) return false;
+            return window.localStorage.getItem(EXCLUDE_STORAGE_KEY) === '1';
+        } catch (e) {
+            return false;
+        }
+    }
+
+    function writeLocalExclude(excluded) {
+        try {
+            if (!window.localStorage) return false;
+            if (excluded) {
+                window.localStorage.setItem(EXCLUDE_STORAGE_KEY, '1');
+            } else {
+                window.localStorage.removeItem(EXCLUDE_STORAGE_KEY);
+            }
+            return true;
+        } catch (e) {
+            return false;
+        }
+    }
+
+    function showExcludeToast(msg) {
+        try {
+            const doc = window.document || document;
+            if (!doc || !doc.body || typeof doc.createElement !== 'function') return;
+            const existing = doc.getElementById('ub-exclude-toast');
+            if (existing && typeof existing.remove === 'function') existing.remove();
+            const toast = doc.createElement('div');
+            toast.id = 'ub-exclude-toast';
+            toast.textContent = msg;
+            if (toast.style) {
+                toast.style.position = 'fixed';
+                toast.style.right = '16px';
+                toast.style.bottom = '16px';
+                toast.style.zIndex = '2147483647';
+                toast.style.padding = '10px 14px';
+                toast.style.borderRadius = '10px';
+                toast.style.background = '#0F172A';
+                toast.style.color = '#F8FAFC';
+                toast.style.border = '1px solid #38BDF8';
+                toast.style.fontFamily = 'system-ui, sans-serif';
+                toast.style.fontSize = '13px';
+                toast.style.boxShadow = '0 10px 24px rgba(0,0,0,0.35)';
+            }
+            doc.body.appendChild(toast);
+            setTimeout(() => {
+                try { if (toast && typeof toast.remove === 'function') toast.remove(); } catch (e) { }
+            }, 1800);
+        } catch (e) { }
+    }
+
+    function setExcludedState(excluded, shouldReload = true) {
+        const flag = Boolean(excluded);
+        writeLocalExclude(flag);
+        if (flag) {
+            try {
+                const doc = window.document || document;
+                const style = doc && doc.getElementById ? doc.getElementById('universal-ad-skipper-style') : null;
+                if (style && typeof style.remove === 'function') style.remove();
+            } catch (e) { }
+        }
+        if (shouldReload) {
+            const msg = flag
+                ? 'Universal Ad Skipper: Excluded this site. Reloading...'
+                : 'Universal Ad Skipper: Re-enabled on this site. Reloading...';
+            showExcludeToast(msg);
+            setTimeout(() => {
+                try { if (window.location && typeof window.location.reload === 'function') window.location.reload(); } catch (e) { }
+            }, 350);
+        }
+        return flag;
+    }
+
+    window.__universalAdSkipper = {
+        isExcluded: readLocalExclude,
+        exclude: (reload = true) => setExcludedState(true, reload),
+        include: (reload = true) => setExcludedState(false, reload),
+        toggle: (reload = true) => setExcludedState(!readLocalExclude(), reload),
+    };
+
+    try {
+        const isTopFrame = (() => { try { return window.self === window.top; } catch (e) { return false; } })();
+        if (isTopFrame && typeof document.addEventListener === 'function') {
+            document.addEventListener('keydown', (e) => {
+                if (!e || !e.altKey || !e.shiftKey || e.ctrlKey || e.metaKey) return;
+                if (String(e.code || '') !== 'KeyE' && String(e.key || '').toLowerCase() !== 'e') return;
+                const target = e.target;
+                const tag = target && target.tagName ? String(target.tagName).toUpperCase() : '';
+                if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (target && target.isContentEditable)) return;
+                if (typeof e.preventDefault === 'function') e.preventDefault();
+                window.__universalAdSkipper.toggle(true);
+            }, true);
+        }
+    } catch (e) { }
+
+    if (readLocalExclude()) return;
 
     // ========================================================
     // 0. CSS INJECTION (synced from extension/styles.css)
@@ -875,7 +979,7 @@
     const AD_HOST_EXACT_LABELS = ['me356', 'we356', 'adtng', 'tsdtocl', 'xlirdr', 'mnaspm', 'a-ads', 'w88', 'fun88'];
     // Short or exact domains matched by full hostname (so 't.ly' does not match 't.co')
     const AD_HOST_EXACT_HOSTS = [
-        'line.me', 'lin.ee', 't.ly', 'cutt.ly', 'rebrand.ly', 'ibit.ly', 'sxsx.world',
+        't.ly', 'cutt.ly', 'rebrand.ly', 'ibit.ly', 'sxsx.world',
         'c301.cc', 'ctmx.pro', 's.gy', '888paruay.com', 'lottovipgo.com', 'xn--365-1kl1e3c8a5a9q.fan',
         'jads.co', 'asg.vid', 'ts-ad.net', 'bngpt.com',
         'propu.sh', 'yldbt.com', 'go.onclasrv.com', 's.optnx.com'
@@ -983,6 +1087,57 @@
         );
     }
 
+    function isSameOriginUrl(url) {
+        if (typeof url !== 'string' || !url) return false;
+        const trimmed = url.trim();
+        if (!trimmed) return false;
+        const ch0 = trimmed.charCodeAt(0);
+        if (ch0 === 35 || ch0 === 63 || (ch0 === 47 && trimmed.charCodeAt(1) !== 47)) {
+            return true;
+        }
+        try {
+            const parsed = new URL(trimmed, location.href);
+            if (location && location.origin && location.origin !== 'null') {
+                return parsed.origin === location.origin;
+            }
+            const curHost = (location && location.hostname) ? location.hostname.toLowerCase() : '';
+            return Boolean(curHost && parsed.hostname.toLowerCase() === curHost);
+        } catch (e) {
+            const curHost = (location && location.hostname) ? location.hostname.toLowerCase() : '';
+            const targetHost = extractHostname(trimmed);
+            return Boolean(curHost && targetHost && targetHost === curHost);
+        }
+    }
+
+    function isLinePromoUrl(url) {
+        const host = extractHostname(url);
+        if (!host) return false;
+        if (host === 'lin.ee' || host === 'page.line.me') return true;
+        if (host === 'line.me') {
+            try {
+                const pathname = new URL(url.trim(), location.href).pathname;
+                return /^\/(?:r\/)?ti\/p(?:\/|$)/i.test(pathname);
+            } catch (e) {
+                return /(?:^|\/\/)line\.me\/(?:r\/)?ti\/p(?:\/|[?#]|$)/i.test(String(url));
+            }
+        }
+        return false;
+    }
+
+    function isBannerContextForPromoLink(a, imgs) {
+        if (imgs && imgs.length > 0 && (a.textContent || '').trim() === '') return true;
+        if (hasAdNameToken(a) || hasAdNameToken(a.parentElement)) return true;
+        if (a.closest && a.closest('.banner, .ads, .player-ads, .watch-bnn, .player-promo-box, .au-ad, .rdads-zone, .video-player-banner, .video-player-banners-left, .video-player-banners-right, .img, .img01, .film-details, .film-icerik, .film-iframe-alt, .film-iframe, .white_content, .white_content2, .white_content3, .white_content02, .white_content03, #light, #banners')) {
+            return true;
+        }
+        const href = (a.getAttribute && a.getAttribute('href')) || a.href || '';
+        return isInvisibleClickjackAnchor(a, href);
+    }
+
+    function isBlockedPopupUrl(url) {
+        return typeof url === 'string' && Boolean(url) && !isSameOriginUrl(url) && (isAdHost(url) || isLinePromoUrl(url));
+    }
+
     const _checkedAnchorHref = new WeakMap();
     const _hiddenAnchors = new WeakSet();
 
@@ -1044,7 +1199,10 @@
     }
 
     function isAdBannerAnchor(a, href, imgs) {
-        if (!isEmptyOrHashHref(href) && isAdHost(href)) return true;
+        if (!isEmptyOrHashHref(href) && !isSameOriginUrl(href)) {
+            if (isAdHost(href)) return true;
+            if (isLinePromoUrl(href) && isBannerContextForPromoLink(a, imgs)) return true;
+        }
         if (imgs && imgs.length > 0) {
             for (let i = 0; i < imgs.length; i++) {
                 const img = imgs[i];
@@ -1293,8 +1451,32 @@
     // 4. AUTO-SKIP & GATE BYPASS ENGINE
     // ========================================================
     function isElementVisible(el) {
-        if (!el) return false;
-        return !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length);
+        if (!el || el.hidden === true) return false;
+        let cur = el;
+        while (cur && cur !== document.body && cur !== document.documentElement) {
+            if (cur.hidden === true) return false;
+            if (cur.style && (cur.style.display === 'none' || cur.style.visibility === 'hidden' || cur.style.opacity === '0')) {
+                return false;
+            }
+            cur = cur.parentElement;
+        }
+        if (typeof window.getComputedStyle === 'function') {
+            try {
+                const cs = window.getComputedStyle(el);
+                if (cs && (cs.display === 'none' || cs.visibility === 'hidden' || cs.visibility === 'collapse' || parseFloat(cs.opacity) === 0)) {
+                    return false;
+                }
+            } catch (e) { }
+        }
+        if (el.offsetWidth > 0 || el.offsetHeight > 0) return true;
+        if (typeof el.getClientRects === 'function') {
+            const rects = el.getClientRects();
+            for (let i = 0; i < rects.length; i++) {
+                const r = rects[i];
+                if (r && r.width > 0 && r.height > 0) return true;
+            }
+        }
+        return false;
     }
 
     function cleanupAntiAdblockOverlays(shouldScanModals = true) {
@@ -1390,7 +1572,7 @@
         const raw = `${el.id || ''} ${className}`
             .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
             .toLowerCase()
-            .replace(/\b(ad[-_\s]?free|no[-_\s]?ads?)\b/g, ' ');
+            .replace(/\b(ad[-_\s]?free|no[-_\s]?ads?|ad[-_\s]?created)\b/g, ' ');
         if (!raw.trim()) return false;
         return raw.split(/[^a-z0-9]+/).some(token => {
             if (!token) return false;
@@ -1424,9 +1606,9 @@
         return false;
     }
 
-    const SKIP_NON_AD_RE = /skip\s*(to)?\s*(content|main|navigation|nav|search|footer)|skip[-_\s]*(back|backward|forward|rewind|ahead|next|prev|previous|sec|second|10|15|30|intro|outro|recap|credits|opening|ending|chapter|episode|track)|(back|backward|forward|rewind|seek|next|prev|previous|intro|outro|recap|credits)[-_\s]*skip/i;
+    const SKIP_NON_AD_RE = /skip[-_\s]*(to[-_\s]*)?(content|main|navigation|nav|search|footer)|skip[-_\s]*(back|backward|forward|rewind|ahead|next|prev|previous|sec|second|10|15|30|intro|outro|recap|credits|opening|ending|chapter|episode|track)|(back|backward|forward|rewind|seek|next|prev|previous|intro|outro|recap|credits)[-_\s]*skip|ข้าม(การนำทาง|ไป(ยัง)?(เนื้อหา|หน้าหลัก|เมนู|ส่วนหลัก|ข้างหน้า)|ย้อนกลับ|บทนำ|อินโทร|เครดิต|ตอน|เพลง)/i;
     const INTERSTITIAL_CLOSE_RE = /^(ปิดและดูหนัง|ปิดโฆษณา|ปิดและเล่น|เข้าสู่ตัวเล่น|ปิดเพื่อดูคลิป|ปิดและดูคลิป|ดูคลิปต่อ|ข้ามโฆษณานี้|กดเพื่อข้าม|ปิดป้ายโฆษณา|Close\s+and\s+Watch|Close\s+Ad)/i;
-    const SKIP_BUTTON_TEXT_RE = /^(ข้ามโฆษณา|ข้ามโฆษณานี้|กดข้ามได้ใน|ข้ามได้ใน|ข้าม|กดข้าม|กดเพื่อข้าม|ปิดเพื่อดูคลิป|ปิดและดูคลิป|ดูคลิปต่อ|ปิดป้ายโฆษณา|Skip\s+Ad|Skip\s+in|Skip|Close\s+Ad|Close\s+Advertisement)/i;
+    const SKIP_BUTTON_TEXT_RE = /^(ข้ามโฆษณา|ข้ามโฆษณานี้|กดข้ามโฆษณา|กดข้ามได้ใน|ข้ามได้ใน|กดเพื่อข้าม|ปิดเพื่อดูคลิป|ปิดและดูคลิป|ดูคลิปต่อ|ปิดป้ายโฆษณา|Skip\s+Ad|Skip\s+in\b|Close\s+Ad|Close\s+Advertisement|(?:ข้าม|กดข้าม|Skip)(?:\s*[\d▶►▸⏭⏩»›>→⇒×✕✖]+|\s*(?:ใน|in)\s*\d+\s*(?:วิ|วินาที|s|sec|seconds?)?)?\s*$)/i;
     const EXPLICIT_SKIP_ICON_LIGATURE_RE = /\b(skip_next|fast_forward|play_arrow|close|clear|chevron_right|arrow_forward|navigate_next)\b/gi;
     const EXPLICIT_SKIP_DECORATIVE_RE = /[▶►▸⏭⏩»›>→⇒×✕✖✗•|[\]()\uFE0F]+/g;
     const EXPLICIT_AD_SKIP_CLEAN_RE = /^(ข้ามโฆษณานี้|ข้ามโฆษณา(\s*(ใน)?\s*\d*\s*(วิ|วินาที|s)?)?|กดข้ามโฆษณา|กดข้ามได้ใน\s*\d*\s*(วิ|วินาที|s)?|ข้ามได้ใน\s*\d*\s*(วิ|วินาที|s)?|ข้ามใน\s*\d+\s*(วิ|วินาที|s)?|ปิดโฆษณา|ปิดและดูหนัง|ปิดเพื่อดูคลิป|ปิดและดูคลิป|skip\s+ads?(\s+in\s+\d+\s*(s|sec|seconds?)?)?|skip\s+in\s+\d+\s*(s|sec|seconds?)?|close\s+ads?|close\s+advertisement)$/i;
@@ -1450,7 +1632,14 @@
     }
     const EXPLICIT_SKIP_FAST_SELECTORS = 'button, [role="button"], [onclick], [class*="skip" i], [id*="skip" i], [class*="btn" i]';
     const EXPLICIT_SKIP_BROAD_SELECTORS = 'button, a, [role="button"], [onclick], [class*="skip" i], [id*="skip" i], [class*="ad" i], [id*="ad" i], [class*="btn" i], [class*="close" i]';
-    const ACTIVE_AD_SKIP_CONTROLS = '#skipAdBtn, #skip-ads-btn, .skipads, .videoAdUiSkipButton, .ytp-ad-skip-button, .jw-skip, .mgp_skip, .fluid_ad_skip_button, .kt_imgrc_skip, .skip-btn[onclick*="skipAd"], div[id^="skip-"][onclick*="skipAd"]';
+    const ACTIVE_AD_SKIP_CONTROLS = '#skipAdBtn, #skip-ads-btn, .skipads, .videoAdUiSkipButton, .ytp-ad-skip-button, .ytp-ad-skip-button-modern, .ytp-skip-ad-button, .jw-skip, .mgp_skip, .fluid_ad_skip_button, .kt_imgrc_skip, .skip-btn[onclick*="skipAd"], div[id^="skip-"][onclick*="skipAd"]';
+    const SKIP_LIKE_INTERACTIVE_SELECTORS = [
+        'button[class*="skip" i]', 'button[id*="skip" i]', 'button[aria-label*="skip" i]', 'button[title*="skip" i]',
+        '[role="button"][class*="skip" i]', '[role="button"][id*="skip" i]', '[role="button"][aria-label*="skip" i]', '[role="button"][title*="skip" i]',
+        '[onclick][class*="skip" i]', '[onclick][id*="skip" i]'
+    ].join(', ');
+    const YT_HOSTS = ['youtube.com', 'youtu.be', 'youtube-nocookie.com'];
+    const YT_AD_SKIP_SELECTORS = '.ytp-ad-skip-button, .ytp-ad-skip-button-modern, .ytp-skip-ad-button';
     const _dispatchedAdEndedAt = new WeakMap();
 
     const BLOCKING_OVERLAY_SELECTORS = [
@@ -1522,6 +1711,8 @@
         '.skipads',
         '.videoAdUiSkipButton',
         '.ytp-ad-skip-button',
+        '.ytp-ad-skip-button-modern',
+        '.ytp-skip-ad-button',
         '.fluid_button_skip',
         '.jw-skip',
         '.mgp_skip',
@@ -1641,9 +1832,9 @@
         if (!el) return false;
         if (el.style && el.style.display === 'none') return false;
         if (el.querySelector && el.querySelector('video, iframe')) return false;
+        if (isNavigatingAnchor(el)) return false;
         const text = (el.textContent || '').trim();
         if (isExplicitAdSkipText(text)) {
-            if (isNavigatingAnchor(el)) return false;
             return isElementVisible(el);
         }
         if ((el.tagName || '').toUpperCase() === 'A') {
@@ -1788,6 +1979,51 @@
         }
     }
 
+    function setMaxAdPlaybackRate(v) {
+        const rates = [16.0, 4.0, 2.0];
+        for (let r = 0; r < rates.length; r++) {
+            try {
+                v.playbackRate = rates[r];
+                if (v.playbackRate >= 2.0) return;
+            } catch (e) { }
+        }
+    }
+
+    function isYouTubeHost() {
+        const host = (location && location.hostname) ? location.hostname.toLowerCase() : '';
+        if (!host) return false;
+        return YT_HOSTS.some(h => host === h || host.endsWith('.' + h));
+    }
+
+    function handleYouTubePlayerAds(clickedThisTick) {
+        const adPlayer = document.querySelector('.html5-video-player.ad-showing, #movie_player.ad-showing');
+        if (!adPlayer) return false;
+        let acted = false;
+        const skipBtns = adPlayer.querySelectorAll(YT_AD_SKIP_SELECTORS);
+        for (let i = 0; i < skipBtns.length; i++) {
+            const btn = skipBtns[i];
+            if (!clickedThisTick.has(btn) && isElementVisible(btn) && clickControl(btn)) {
+                clickedThisTick.add(btn);
+                acted = true;
+            }
+        }
+        const adVideos = adPlayer.querySelectorAll('video');
+        for (let i = 0; i < adVideos.length; i++) {
+            const v = adVideos[i];
+            try {
+                const hasFiniteDuration = Number.isFinite(v.duration) && v.duration > 0;
+                const needsAction = !v.muted || v.playbackRate < 2.0 || (hasFiniteDuration && v.currentTime < v.duration);
+                try { v.muted = true; } catch (e) { }
+                if (hasFiniteDuration) {
+                    try { v.currentTime = v.duration; } catch (e) { }
+                }
+                setMaxAdPlaybackRate(v);
+                if (needsAction) acted = true;
+            } catch (e) { }
+        }
+        return acted;
+    }
+
     function checkAndBypassAds() {
         if (typeof document.hidden === 'boolean' && document.hidden) return;
 
@@ -1802,6 +2038,14 @@
         const clickedThisTick = new Set();
         _isMutatingDom = true;
         try {
+            if (isYouTubeHost()) {
+                if (hasVideo) {
+                    acted = handleYouTubePlayerAds(clickedThisTick);
+                }
+                if (shouldScanDom) _domDirty = false;
+                return;
+            }
+
             // --- 0. Clean anti-adblock overlays and blur states ---
             cleanupAntiAdblockOverlays(shouldScanDom);
 
@@ -1899,10 +2143,8 @@
                     }
                 });
 
-                // Icon-only skip controls detected by class/id/aria/title
-                const skipLike = document.querySelectorAll(
-                    '[class*="skip" i], [id*="skip" i], [aria-label*="skip" i], [title*="skip" i]'
-                );
+                // Icon-only skip controls detected by class/id/aria/title (interactive controls only)
+                const skipLike = document.querySelectorAll(SKIP_LIKE_INTERACTIVE_SELECTORS);
                 skipLike.forEach(btn => {
                     if (!clickedThisTick.has(btn) && isSafeSkipControl(btn) && clickControl(btn)) {
                         clickedThisTick.add(btn);
@@ -1924,15 +2166,6 @@
                         const d = videos[j].duration;
                         if (d && !isNaN(d) && d > 0 && d < 90) shortVideoCount += 1;
                     }
-                }
-            }
-            function setMaxAdPlaybackRate(v) {
-                const rates = [16.0, 4.0, 2.0];
-                for (let r = 0; r < rates.length; r++) {
-                    try {
-                        v.playbackRate = rates[r];
-                        if (v.playbackRate >= 2.0) return;
-                    } catch (e) { }
                 }
             }
 
@@ -2055,8 +2288,11 @@
         let isBlockedInteractive = false;
         if (interactiveEl && (interactiveEl.tagName || '').toUpperCase() === 'A') {
             const href = interactiveEl.getAttribute('href') || interactiveEl.href || '';
-            if (href && (isAdHost(href) || isInvisibleClickjackAnchor(interactiveEl, href))) {
-                isBlockedInteractive = true;
+            if (href && !isSameOriginUrl(href)) {
+                const imgs = interactiveEl.querySelectorAll ? interactiveEl.querySelectorAll('img') : [];
+                if (isAdHost(href) || (isLinePromoUrl(href) && isBannerContextForPromoLink(interactiveEl, imgs)) || isInvisibleClickjackAnchor(interactiveEl, href)) {
+                    isBlockedInteractive = true;
+                }
             }
         }
         _lastUserGesture.time = Date.now();
@@ -2071,7 +2307,7 @@
 
     const originalOpen = window.open;
     window.open = function (url, target, features) {
-        if (typeof url === 'string' && isAdHost(url)) {
+        if (isBlockedPopupUrl(url)) {
             console.log('[Universal AdBlocker] Blocked popup window:', url);
             return null;
         }
@@ -2094,7 +2330,7 @@
         const originalAnchorClick = window.HTMLAnchorElement.prototype.click;
         window.HTMLAnchorElement.prototype.click = function () {
             const href = (this && (this.href || (this.getAttribute && this.getAttribute('href')))) || '';
-            if (typeof href === 'string' && href && isAdHost(href)) {
+            if (isBlockedPopupUrl(href)) {
                 console.log('[Universal AdBlocker] Blocked ad anchor click:', href);
                 return;
             }
@@ -2117,14 +2353,17 @@
             const anchor = target && typeof target.closest === 'function' ? target.closest('a[href]') : null;
             if (anchor) {
                 const href = anchor.getAttribute('href') || anchor.href || '';
-                if (href && (isAdHost(href) || (getVideos().length > 0 && isInvisibleClickjackAnchor(anchor, href)))) {
-                    if (typeof e.preventDefault === 'function') e.preventDefault();
-                    if (typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
-                    if (anchor.style) {
-                        anchor.style.setProperty('display', 'none', 'important');
-                        anchor.style.setProperty('pointer-events', 'none', 'important');
+                if (href && !isSameOriginUrl(href)) {
+                    const imgs = anchor.querySelectorAll ? anchor.querySelectorAll('img') : [];
+                    if (isAdHost(href) || (isLinePromoUrl(href) && isBannerContextForPromoLink(anchor, imgs)) || (getVideos().length > 0 && isInvisibleClickjackAnchor(anchor, href))) {
+                        if (typeof e.preventDefault === 'function') e.preventDefault();
+                        if (typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
+                        if (anchor.style) {
+                            anchor.style.setProperty('display', 'none', 'important');
+                            anchor.style.setProperty('pointer-events', 'none', 'important');
+                        }
+                        return;
                     }
-                    return;
                 }
             }
             recordUserGesture(e);

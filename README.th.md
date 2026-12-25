@@ -69,11 +69,45 @@
   2. เปิดสิทธิ์ที่ **Settings → Safari → Extensions → Tampermonkey** แล้วอนุญาตทุกเว็บไซต์
   3. กดลิงก์ [video-ad-skipper.user.js](https://github.com/engasnm111/universal-bypass/releases/latest/download/video-ad-skipper.user.js) ใน Safari แล้วกด **Install** (อัปเดตอัตโนมัติตาม Release ใหม่)
 
-**วิธีใช้งาน:** ไม่ต้องตั้งค่าอะไรเพิ่ม แค่เปิดหรือรีเฟรชหน้าเว็บดูวิดีโอ ระบบทำงานอัตโนมัติทันที
+**วิธีใช้งาน:** เปิดหรือรีเฟรชหน้าเว็บดูวิดีโอ ระบบทำงานอัตโนมัติทันที หากต้องการยกเว้นบางเว็บไซต์ สามารถคลิกไอคอนส่วนขยายบนแถบเครื่องมือหรือกด `Alt+Shift+E` (สำหรับ Userscript) ได้ตลอดเวลา
+
+## การยกเว้นเว็บไซต์ (Exclude Site)
+
+สามารถข้ามการทำงานเฉพาะเว็บไซต์ได้ครบทุกช่องทาง (ดูคู่มือออนไลน์ได้ที่ [engasnm111.github.io/universal-bypass/#exclude-guide](https://engasnm111.github.io/universal-bypass/#exclude-guide)):
+
+### 1. Extension Popup (Chrome / Edge / Brave / Opera / Android)
+
+1. คลิกไอคอน **Universal Video Ad Skipper & Cleaner** บนแถบเครื่องมือ (แนะนำปักหมุดไว้เพื่อให้กดง่าย)
+2. กดปุ่ม **ยกเว้นเว็บไซต์นี้** เพื่อยกเว้นโดเมนปัจจุบันและรีโหลดแท็บให้อัตโนมัติ
+3. พิมพ์เพิ่มโดเมนเองในรายการได้ทั้งแบบตรงตัว (`example.com`) และแบบครอบคลุมทุก subdomain (`*.example.com`) พร้อมปุ่มลบทีละรายการและ **ล้างทั้งหมด**
+4. สลับสวิตช์ **การทำงานทั้งระบบ** ด้านบนเพื่อหยุดชั่วคราวทุกเว็บไซต์ (ไอคอนจะแสดงป้าย `OFF` เมื่อหยุดหรืออยู่ในเว็บที่ยกเว้น)
+
+### 2. คีย์ลัดในตัว Userscript (คอมพิวเตอร์)
+
+- กดปุ่ม **`Alt + Shift + E`** บนหน้าเว็บที่ต้องการยกเว้นหรือเปิดใช้งานกลับ (เก็บค่าใน `localStorage` ของโดเมนนั้น) ระบบจะแสดงข้อความยืนยันสั้นๆ และรีโหลดหน้าให้อัตโนมัติ
+- หรือเปิด DevTools Console แล้วเรียก `__universalAdSkipper.toggle()`, `__universalAdSkipper.exclude()`, `__universalAdSkipper.include()` หรือ `__universalAdSkipper.isExcluded()`
+
+### 3. Tampermonkey (คอมพิวเตอร์ / Android / iOS)
+
+1. คลิกไอคอน Tampermonkey แล้วปิดสวิตช์ **Universal Video Ad Skipper & Cleaner** บนเว็บไซต์ปัจจุบัน
+2. หรือเปิด **Dashboard → เลือกสคริปต์ → Settings → Includes/Excludes → User excludes** กด **Add...** แล้วเพิ่ม `*://example.com/*` (หรือ `*://*.example.com/*`) แล้วบันทึก
+
+### 4. Stay for Safari (iOS / iPadOS)
+
+1. เปิดเว็บที่ต้องการยกเว้นใน Safari แตะปุ่มส่วนขยาย (`Aa` หรือไอคอนจิ๊กซอว์) ในแถบที่อยู่ เลือก **Stay** แล้วปิดสวิตช์สคริปต์สำหรับเว็บนั้น
+2. หรือเปิดแอป **Stay** → เลือกสคริปต์นี้ → เพิ่ม `*://example.com/*` ในกฎ Exclude แล้วบันทึก
+
+### 5. Userscripts for Safari (iOS / iPadOS)
+
+1. เปิดไฟล์ `video-ad-skipper.user.js` ในตัวแก้ไขของแอป **Userscripts** หรือผ่านแอป **Files**
+2. เพิ่มบรรทัด `// @exclude      *://example.com/*` ไว้เหนือ `// ==/UserScript==` แล้วบันทึก
+3. หรือปิดส่วนขยายเฉพาะเว็บไซต์ปัจจุบันผ่านเมนูส่วนขยายของ Safari
 
 ## คุณสมบัติหลัก
 
 - ข้ามโฆษณาวิดีโอ pre-roll ทันทีด้วยการลบ ad schedule จำลองคำตอบ VAST/VMAP ปลดล็อกปุ่มนับถอยหลังที่ถูก `disabled` และเร่งคลิปโฆษณาสั้นที่ 16x
+- รองรับ **Exclude Site** และ **หยุดทำงานทั้งระบบ** ในตัว: ส่วนขยายมี Toolbar Popup ที่ใช้ `chrome.scripting` `excludeMatches` ข้ามทั้ง CSS/JS และ Userscript มีคีย์ลัด `Alt+Shift+E` / `localStorage` โดยคง `@grant none` เพื่อรองรับ iOS Safari และ Firefox
+- จำกัดการทำงานบนตัวเล่นวิดีโอหลักเฉพาะตอนกำลังเล่นโฆษณา (`.ad-showing`) ตรวจการมองเห็นของปุ่มอย่างเข้มงวด และปกป้องลิงก์ same-origin รวมถึง subdomain ของบริการส่งข้อความ
 - ทำงานใน `MAIN` world ครอบคลุมทุก iframe ซ้อน (`all_frames: true` และ `match_about_blank: true` ในส่วนขยาย) ตั้งแต่ `document_start`
 - ปิดหน้าต่างแบนเนอร์คั่นก่อนเล่นวิดีโอ (`#banners`) และปุ่มปิดแบนเนอร์ลอยได้แม้ `<video>` ยังไม่ถูกสร้าง
 - ดักคำขอ `fetch` และ `XMLHttpRequest` สำหรับชิ้นส่วนแบนเนอร์ `/ads/player-*.html` คำขอ VAST/VMAP API โฆษณาวิดีโอ และสคริปต์ตรวจจับ AdBlock โดยตอบกลับ `200 OK` แบบว่าง
@@ -129,7 +163,12 @@ universal-bypass/
 │   ├── logo.png
 │   └── favicon.png
 ├── extension/                       # ส่วนขยายเบราว์เซอร์ Manifest V3
-│   ├── manifest.json                # ไฟล์ตั้งค่าส่วนขยาย (all_frames, MAIN world)
+│   ├── manifest.json                # ไฟล์ตั้งค่าส่วนขยาย (permissions, background, popup)
+│   ├── background.js                # ลงทะเบียน content script แบบไดนามิกและป้าย OFF
+│   ├── exclude-utils.js             # ตัวช่วยจัดการและตรวจสอบรายการโดเมนที่ยกเว้น
+│   ├── popup.html                   # หน้าต่าง Popup ของส่วนขยาย (TH/EN)
+│   ├── popup.css                    # สไตล์ Popup (dark/light)
+│   ├── popup.js                     # สวิตช์ทั้งระบบ ปุ่มยกเว้นเว็บปัจจุบัน และรายการยกเว้น
 │   ├── content.js                   # สคริปต์หลักสำหรับข้ามโฆษณา ดักคำขอ และล้างหน้าเว็บ
 │   ├── styles.css                   # กฎ CSS สำหรับซ่อนเลเยอร์และแบนเนอร์โฆษณา
 │   └── icons/                       # ไอคอนส่วนขยาย (16, 48, 128)
