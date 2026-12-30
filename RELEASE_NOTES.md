@@ -4,6 +4,11 @@ Curated, version-specific release highlights are maintained in this file. Every 
 
 Keep entries factual and omit specific third-party streaming website domains or URLs.
 
+### What's new in v1.9.1
+
+- **Prevent false-positive clicks on player seek and transport controls.** Require positive ad-skip context (ad/VAST/preroll/sponsor tokens on the button or its parent container, or explicit ad-skip text) before clicking generic `[class*="skip"]`/`[id*="skip"]`/`[aria-label*="skip"]`/`[title*="skip"]` controls, eliminating periodic `-10s`/`+10s` seek stutters on HTML5 video players while preserving icon-only ad skip buttons and pre-play unlock gates.
+- **Stronger localized seek-control filtering and ancestor opacity checks.** Expand `SKIP_NON_AD_RE` to ignore non-adjacent English, Thai, Chinese, and Japanese seek/rewind/forward/episode controls and signed time offsets (`-10s`, `+10s`, `(-10)`), include `onclick` attributes in skip-control metadata checks, and evaluate ancestor `getComputedStyle` visibility/opacity in `isElementVisible()` so controls inside faded-out (`opacity: 0`) player bars are never clicked.
+
 ### What's new in v1.9.0
 
 - **Safer video-player UI handling and strict skip-control checks.** Scope major video-player automation strictly to active ad playback (`.ad-showing`), require real visible layout and computed visibility in `isElementVisible()`, restrict icon-only skip scanning to interactive controls, ignore `ad-created` container tokens and hyphenated/Thai accessibility skip labels, and tighten bare skip-text matching so settings menus and normal playback are never disturbed.

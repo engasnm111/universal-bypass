@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Universal Video Ad Skipper & Cleaner
 // @namespace    https://github.com/engasnm111/universal-bypass
-// @version      1.9.0
+// @version      1.9.1
 // @description  Auto-skip video ads, bypass anti-adblock walls, block ad-slot fragments and popups, and clean streaming player overlays.
 // @author       engasnm111
 // @icon         https://raw.githubusercontent.com/engasnm111/universal-bypass/main/extension/icons/icon128.png
@@ -1452,21 +1452,22 @@
     // ========================================================
     function isElementVisible(el) {
         if (!el || el.hidden === true) return false;
+        const hasComputedStyle = typeof window.getComputedStyle === 'function';
         let cur = el;
         while (cur && cur !== document.body && cur !== document.documentElement) {
             if (cur.hidden === true) return false;
             if (cur.style && (cur.style.display === 'none' || cur.style.visibility === 'hidden' || cur.style.opacity === '0')) {
                 return false;
             }
+            if (hasComputedStyle && cur.nodeType === 1) {
+                try {
+                    const cs = window.getComputedStyle(cur);
+                    if (cs && (cs.display === 'none' || cs.visibility === 'hidden' || cs.visibility === 'collapse' || parseFloat(cs.opacity) === 0)) {
+                        return false;
+                    }
+                } catch (e) { }
+            }
             cur = cur.parentElement;
-        }
-        if (typeof window.getComputedStyle === 'function') {
-            try {
-                const cs = window.getComputedStyle(el);
-                if (cs && (cs.display === 'none' || cs.visibility === 'hidden' || cs.visibility === 'collapse' || parseFloat(cs.opacity) === 0)) {
-                    return false;
-                }
-            } catch (e) { }
         }
         if (el.offsetWidth > 0 || el.offsetHeight > 0) return true;
         if (typeof el.getClientRects === 'function') {
@@ -1606,7 +1607,7 @@
         return false;
     }
 
-    const SKIP_NON_AD_RE = /skip[-_\s]*(to[-_\s]*)?(content|main|navigation|nav|search|footer)|skip[-_\s]*(back|backward|forward|rewind|ahead|next|prev|previous|sec|second|10|15|30|intro|outro|recap|credits|opening|ending|chapter|episode|track)|(back|backward|forward|rewind|seek|next|prev|previous|intro|outro|recap|credits)[-_\s]*skip|ข้าม(การนำทาง|ไป(ยัง)?(เนื้อหา|หน้าหลัก|เมนู|ส่วนหลัก|ข้างหน้า)|ย้อนกลับ|บทนำ|อินโทร|เครดิต|ตอน|เพลง)/i;
+    const SKIP_NON_AD_RE = /skip[-_\s]*(to[-_\s]*)?(content|main|navigation|nav|search|footer)|skip[-_\s]*(back|backward|forward|rewind|ahead|next|prev|previous|sec|second|10|15|30|intro|outro|recap|credits|opening|ending|chapter|episode|track)|\b(back|backward|forward|rewind|seek|next|prev|previous|intro|outro|recap|credits)[-_\s]*skip|\b(rewind|fast[-_\s]?forward|seek[-_\s]?(back|backward|forward|ahead)|(?:back|backward|forward|replay|jump[-_\s]?(?:back|backward|forward|ahead))\s+\d+\s*(?:s|sec|secs|seconds?)?|(?:next|prev|previous)\s+(?:episode|chapter|track|video|part))\b|(?:^|[\s(])[+-]\s*\d+\s*(?:s|sec|secs|seconds?|วิ|วินาที|秒)?(?=$|[\s)])|ข้าม(การนำทาง|ไป(ยัง)?(เนื้อหา|หน้าหลัก|เมนู|ส่วนหลัก|ข้างหน้า)|ย้อนกลับ|บทนำ|อินโทร|เครดิต|ตอน|เพลง)|ย้อน(กลับ|หลัง)|ถอยหลัง|ไปข้างหน้า|เดินหน้า|กรอ(กลับ|ไปข้างหน้า)|ตอน(ก่อนหน้า|ถัดไป)|后退|前进|快退|快进|上一集|下一集|巻き戻し|早送り/i;
     const INTERSTITIAL_CLOSE_RE = /^(ปิดและดูหนัง|ปิดโฆษณา|ปิดและเล่น|เข้าสู่ตัวเล่น|ปิดเพื่อดูคลิป|ปิดและดูคลิป|ดูคลิปต่อ|ข้ามโฆษณานี้|กดเพื่อข้าม|ปิดป้ายโฆษณา|Close\s+and\s+Watch|Close\s+Ad)/i;
     const SKIP_BUTTON_TEXT_RE = /^(ข้ามโฆษณา|ข้ามโฆษณานี้|กดข้ามโฆษณา|กดข้ามได้ใน|ข้ามได้ใน|กดเพื่อข้าม|ปิดเพื่อดูคลิป|ปิดและดูคลิป|ดูคลิปต่อ|ปิดป้ายโฆษณา|Skip\s+Ad|Skip\s+in\b|Close\s+Ad|Close\s+Advertisement|(?:ข้าม|กดข้าม|Skip)(?:\s*[\d▶►▸⏭⏩»›>→⇒×✕✖]+|\s*(?:ใน|in)\s*\d+\s*(?:วิ|วินาที|s|sec|seconds?)?)?\s*$)/i;
     const EXPLICIT_SKIP_ICON_LIGATURE_RE = /\b(skip_next|fast_forward|play_arrow|close|clear|chevron_right|arrow_forward|navigate_next)\b/gi;
@@ -1828,6 +1829,43 @@
         }
     }
 
+    const AD_SKIP_ATTR_RE = /(^|[^a-z0-9])(vast|vmap|ima|preroll|midroll|skipads?|adskip|skip[-_\s]?ads?|ads?[-_\s]?skip|advert[a-z0-9]*|sponsor[a-z0-9]*|commercial)([^a-z0-9]|$)|โฆษณา/i;
+    const AD_CONTAINER_ATTR_RE = /(^|[^a-z0-9])(vast|vmap|ima|preroll|midroll)([^a-z0-9]|$)/i;
+
+    function hasAdSkipContext(el) {
+        if (!el) return false;
+        const text = (el.textContent || '').trim();
+        if (isExplicitAdSkipText(text)) return true;
+
+        const ariaLabel = (el.getAttribute && el.getAttribute('aria-label')) || '';
+        const title = (el.getAttribute && el.getAttribute('title')) || '';
+        const onclick = (el.getAttribute && el.getAttribute('onclick')) || '';
+        if (isExplicitAdSkipText(ariaLabel.trim()) || isExplicitAdSkipText(title.trim())) {
+            return true;
+        }
+
+        const className = typeof el.className === 'string'
+            ? el.className
+            : (el.getAttribute ? (el.getAttribute('class') || '') : '');
+        const ownAttrs = `${el.id || ''} ${className} ${ariaLabel} ${title} ${onclick}`
+            .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+            .replace(/\b(ad[-_\s]?free|no[-_\s]?ads?|ad[-_\s]?created)\b/gi, ' ');
+        if (hasAdNameToken(el) || AD_SKIP_ATTR_RE.test(ownAttrs)) {
+            return true;
+        }
+
+        let node = el.parentElement;
+        for (let depth = 0; depth < 6 && node && node !== document.body && node !== document.documentElement; depth++, node = node.parentElement) {
+            if (hasAdNameToken(node)) return true;
+            const nodeClass = typeof node.className === 'string'
+                ? node.className
+                : (node.getAttribute ? (node.getAttribute('class') || '') : '');
+            const nodeAttrs = `${node.id || ''} ${nodeClass}`.replace(/([a-z0-9])([A-Z])/g, '$1 $2');
+            if (AD_CONTAINER_ATTR_RE.test(nodeAttrs)) return true;
+        }
+        return false;
+    }
+
     function isSafeSkipControl(el) {
         if (!el) return false;
         if (el.style && el.style.display === 'none') return false;
@@ -1846,7 +1884,8 @@
             : (el.getAttribute ? (el.getAttribute('class') || '') : '');
         const ariaLabel = (el.getAttribute && el.getAttribute('aria-label')) || '';
         const title = (el.getAttribute && el.getAttribute('title')) || '';
-        const metadata = `${el.id || ''} ${className} ${ariaLabel} ${title} ${text}`;
+        const onclick = (el.getAttribute && el.getAttribute('onclick')) || '';
+        const metadata = `${el.id || ''} ${className} ${ariaLabel} ${title} ${onclick} ${text}`;
         if (SKIP_NON_AD_RE.test(metadata)) return false;
         return isElementVisible(el);
     }
@@ -2146,7 +2185,7 @@
                 // Icon-only skip controls detected by class/id/aria/title (interactive controls only)
                 const skipLike = document.querySelectorAll(SKIP_LIKE_INTERACTIVE_SELECTORS);
                 skipLike.forEach(btn => {
-                    if (!clickedThisTick.has(btn) && isSafeSkipControl(btn) && clickControl(btn)) {
+                    if (!clickedThisTick.has(btn) && hasAdSkipContext(btn) && isSafeSkipControl(btn) && clickControl(btn)) {
                         clickedThisTick.add(btn);
                         acted = true;
                     }
