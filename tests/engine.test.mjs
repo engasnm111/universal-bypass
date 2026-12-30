@@ -1987,6 +1987,119 @@ for (const target of TARGETS) {
     envSameOrigin.runTick();
     assert.equal(sameOriginLink.style.display, '', 'same-origin link must not be hidden');
   });
+
+  test(`[${target.name}] transport seek controls with skip classes are never clicked and ancestor opacity is respected`, () => {
+    // 1. Transport seek controls must never be clicked over 6 ticks
+    const mainVideo = new Element('video', {
+      src: 'blob:https://player.example/main-movie',
+      duration: 8700,
+      currentTime: 30,
+      paused: false,
+    });
+    const backTh = new Element('button', {
+      class: 'icon-btn skip has-tip',
+      'aria-label': 'ย้อนกลับ 10 วินาที',
+      onClick: () => { mainVideo.currentTime -= 10; },
+    }, ['ย้อนกลับ 10 วินาที']);
+    const fwdTh = new Element('button', {
+      class: 'icon-btn skip has-tip',
+      'aria-label': 'ไปข้างหน้า 10 วินาที',
+      onClick: () => { mainVideo.currentTime += 10; },
+    }, ['ไปข้างหน้า 10 วินาที']);
+    const backEn = new Element('button', {
+      class: 'icon-btn skip has-tip',
+      'aria-label': 'Back 10 seconds',
+    }, ['Back 10 seconds']);
+    const fwdEn = new Element('button', {
+      class: 'icon-btn skip has-tip',
+      'aria-label': 'Forward 10 seconds',
+    }, ['Forward 10 seconds']);
+    const backZh = new Element('button', {
+      class: 'icon-btn skip has-tip',
+      'aria-label': '后退 10 秒',
+    }, ['后退 10 秒']);
+    const unlabeledSeek = new Element('button', { class: 'icon-btn skip' }, []);
+    const btnSkipTh = new Element('button', {
+      class: 'btn-skip',
+      'aria-label': 'ย้อนกลับ 10 วินาที',
+    }, []);
+    const btnSkipEn = new Element('button', {
+      class: 'btn-skip',
+      'aria-label': 'Back 10 seconds',
+    }, []);
+    const onclickSeek = new Element('div', {
+      class: 'skip-ctrl',
+      onclick: 'skip(-10)',
+    }, ['-10s']);
+
+    const transportCenter = new Element('div', { class: 'transport-center' }, [
+      backTh, fwdTh, backEn, fwdEn, backZh, unlabeledSeek, btnSkipTh, btnSkipEn, onclickSeek,
+    ]);
+    const transportRow = new Element('div', { class: 'transport-row' }, [transportCenter]);
+    const bottomBar = new Element('div', { class: 'bottom-bar' }, [transportRow]);
+
+    // Legitimate ad-skip controls must still be clicked
+    const skipAdToken = new Element('button', { class: 'icon-btn skip-ad' }, []);
+    const skipAriaAd = new Element('button', { class: 'icon-btn skip', 'aria-label': 'Skip Ad' }, []);
+    const vastSkip = new Element('button', { class: 'icon-btn skip' }, []);
+    const vastOverlay = new Element('div', { class: 'vast-overlay' }, [vastSkip]);
+    const prerollSkip = new Element('button', { class: 'icon-btn skip' }, []);
+    const prerollBox = new Element('div', { class: 'preroll-box' }, [prerollSkip]);
+    const gateSkip = new Element('button', { class: 'btn tonal' }, ['ข้าม']);
+    const gate = new Element('div', { class: 'gate' }, [gateSkip]);
+
+    const env = loadScriptInSandbox(
+      target.filePath,
+      [mainVideo, bottomBar, skipAdToken, skipAriaAd, vastOverlay, prerollBox, gate],
+      'https://player.example/embed?id=602&type=movie'
+    );
+    for (let i = 0; i < 6; i++) {
+      env.runTick();
+    }
+
+    assert.equal(backTh.clickCount, 0, 'Thai back 10s seek button must not be clicked');
+    assert.equal(fwdTh.clickCount, 0, 'Thai forward 10s seek button must not be clicked');
+    assert.equal(backEn.clickCount, 0, 'English back 10s seek button must not be clicked');
+    assert.equal(fwdEn.clickCount, 0, 'English forward 10s seek button must not be clicked');
+    assert.equal(backZh.clickCount, 0, 'Chinese back 10s seek button must not be clicked');
+    assert.equal(unlabeledSeek.clickCount, 0, 'unlabeled icon-btn.skip without ad context must not be clicked');
+    assert.equal(btnSkipTh.clickCount, 0, '.btn-skip with Thai back 10s aria-label must not be clicked');
+    assert.equal(btnSkipEn.clickCount, 0, '.btn-skip with English back 10s aria-label must not be clicked');
+    assert.equal(onclickSeek.clickCount, 0, 'div[onclick="skip(-10)"] seek control must not be clicked');
+    assert.equal(mainVideo.currentTime, 30, 'main video currentTime must remain unchanged');
+
+    assert.ok(skipAdToken.clickCount >= 1, 'icon-only .skip-ad button must be clicked');
+    assert.ok(skipAriaAd.clickCount >= 1, 'icon-only .skip button with Skip Ad aria-label must be clicked');
+    assert.ok(vastSkip.clickCount >= 1, 'icon-only .skip button inside .vast-overlay must be clicked');
+    assert.ok(prerollSkip.clickCount >= 1, 'icon-only .skip button inside .preroll-box must be clicked');
+    assert.ok(gateSkip.clickCount >= 1, 'gate button with Thai ข้าม text must be clicked');
+
+    // 2. Ancestor CSS opacity: 0 must hide descendant skip controls until opacity becomes visible
+    const opacityVideo = new Element('video', {
+      src: 'blob:https://player.example/main-movie-2',
+      duration: 600,
+    });
+    const nestedSkip = new Element('button', { class: 'btn-skip' }, ['Skip Ad']);
+    const idleHiddenBar = new Element('div', { class: 'bottom-bar idle-hidden' }, [nestedSkip]);
+    const envOpacity = loadScriptInSandbox(
+      target.filePath,
+      [opacityVideo, idleHiddenBar],
+      'https://player.example/embed?id=603&type=movie'
+    );
+    let barOpacity = '0';
+    envOpacity.window.getComputedStyle = (el) => ({
+      display: el.style.display || 'block',
+      visibility: el.style.visibility || 'visible',
+      opacity: el === idleHiddenBar ? barOpacity : (el.style.opacity || '1'),
+    });
+
+    envOpacity.runTick();
+    assert.equal(nestedSkip.clickCount, 0, 'skip button inside ancestor with computed opacity: 0 must not be clicked');
+
+    barOpacity = '1';
+    envOpacity.runTick();
+    assert.ok(nestedSkip.clickCount >= 1, 'skip button must be clicked once ancestor computed opacity becomes 1');
+  });
 }
 
 test('exclude-utils normalizes hosts, builds match patterns, and toggles entries', () => {
