@@ -15,7 +15,7 @@
   const IOS_STAY_URL = 'https://apps.apple.com/app/id1591620171';
   const IOS_USERSCRIPTS_URL = 'https://apps.apple.com/app/id1463298887';
   const IOS_TAMPERMONKEY_URL = 'https://apps.apple.com/app/id6738342400';
-  const FALLBACK_VERSION = 'v1.9.0';
+  const FALLBACK_VERSION = 'v1.9.1';
   const FALLBACK_ZIP_URL = `${REPO_URL}/releases/download/${FALLBACK_VERSION}/universal-bypass-extension-${FALLBACK_VERSION}.zip`;
 
   const I18N = {

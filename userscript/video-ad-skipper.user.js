@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Universal Video Ad Skipper & Cleaner
 // @namespace    https://github.com/engasnm111/universal-bypass
-// @version      1.9.0
+// @version      1.9.1
 // @description  Auto-skip video ads, bypass anti-adblock walls, block ad-slot fragments and popups, and clean streaming player overlays.
 // @author       engasnm111
 // @icon         https://raw.githubusercontent.com/engasnm111/universal-bypass/main/extension/icons/icon128.png

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Universal Video Ad Skipper & Cleaner",
-  "version": "1.9.0",
+  "version": "1.9.1",
   "description": "Auto-skip video ads, bypass anti-adblock walls, block ad-slot fragments and popups, and clean streaming player overlays.",
   "permissions": ["storage", "scripting", "activeTab"],
   "host_permissions": ["<all_urls>"],
